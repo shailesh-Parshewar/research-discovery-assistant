@@ -1,9 +1,9 @@
-import Image from "next/image";
+import { Heading } from "@chakra-ui/react";
 
 export default function Home() {
   return (
     <div>
-      <h1>hello world</h1>
+      <Heading>hello world</Heading>
     </div>
   );
 }
