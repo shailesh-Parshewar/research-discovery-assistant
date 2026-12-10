@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { sanitizeSignIn } from "../middleware/auth";
-import { signIn } from "../controllers/auth";
+import { sanitizeSignIn, sanitizeSignUp } from "../middleware/auth";
+import { signIn, signUp } from "../controllers/auth";
 
-const authRouter = Router()
+const authRouter = Router();
 
-authRouter.post("/sign-in", sanitizeSignIn, signIn)
-// authRouter.post("/sign-up")
+authRouter.post("/sign-in", sanitizeSignIn, signIn);
+authRouter.post("/sign-up", sanitizeSignUp, signUp);
 
 export default authRouter;
