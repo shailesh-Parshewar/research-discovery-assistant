@@ -55,19 +55,39 @@ export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
 const handleSignIn = async (data: SignUpFormData) => {
   console.log("form sign in");
+  const res = await fetch("api/auth/sign-in", {
+    method : "POST",
+    headers : {
+      "content-type" : "application/json"
+    },
+    body: JSON.stringify(data)
+  })
+
+  const resData = await res.json()
+  console.log("response : ", resData)
 };
 
 const handleSignUp = async (data: SignUpFormData) => {
   console.log("form sign up");
+   const res = await fetch("api/auth/sign-up", {
+    method : "POST",
+    headers : {
+      "content-type" : "application/json"
+    },
+    body: JSON.stringify(data)
+  })
+
+  const resData = await res.json()
+  console.log("response : ", resData)
 };
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
-  const form = useForm({
+  const form = useForm<SignUpFormData>({
     defaultValues: {
       email: "",
       password: "",
       username: "",
-    } satisfies SignUpFormData,
+    },
     validators: {
       onChange: SignUpSchema,
       onBlur: SignUpSchema,
