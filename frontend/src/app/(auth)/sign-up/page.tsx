@@ -4,11 +4,7 @@ import AuthForm from "../form"
 
 function SignUpPage() {
   return (
-    
-        <Center h="svh" w="svw">
             <AuthForm mode="sign-up" />
-        </Center>
-    
   )
 }
 

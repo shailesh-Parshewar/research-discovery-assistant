@@ -62,12 +62,12 @@ const handleSignUp = async (data: SignUpFormData) => {
 };
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
-  const form = useForm<SignUpFormData>({
+  const form = useForm({
     defaultValues: {
       email: "",
       password: "",
       username: "",
-    },
+    } satisfies SignUpFormData,
     validators: {
       onChange: SignUpSchema,
       onBlur: SignUpSchema,
@@ -83,7 +83,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
   const [rememberMe, setRememberMe] = useState(false);
 
   return (
-    <Card.Root minH="lg" w="sm">
+    <Card.Root minH="xl" w="sm">
       <Card.Header>
         <Card.Title fontSize={"2xl"} textAlign={"center"}>
           {mode == "sign-in"
@@ -142,7 +142,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                     <Box maxH={2} minH={2}>
                       <Field.ErrorText>
                         {field.state.meta.errors[0]?.message ??
-                          field.state.meta.errors[0]}
+                          "Something bad happened"}
                       </Field.ErrorText>
                     </Box>
                   </Field.Root>
@@ -164,7 +164,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                   <Box maxH={1} minH={1}>
                     <Field.ErrorText>
                       {field.state.meta.errors[0]?.message ??
-                        field.state.meta.errors[0]}
+                        "Something bad happened"}
                     </Field.ErrorText>
                   </Box>
                 </Field.Root>
@@ -196,13 +196,17 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                   <Box maxH={1} minH={1}>
                     <Field.ErrorText>
                       {field.state.meta.errors[0]?.message ??
-                        field.state.meta.errors[0]}
+                        "Something bad happened"}
                     </Field.ErrorText>
                   </Box>
                 </Field.Root>
               )}
             />
-            <HStack justifyContent={"space-between"} alignItems={"center"} mt={6}>
+            <HStack
+              justifyContent={"space-between"}
+              alignItems={"center"}
+              mt={6}
+            >
               <Checkbox.Root
                 size="sm"
                 gapX={2}
