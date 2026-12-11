@@ -12,7 +12,8 @@ export const signUp: ValidatedRequestHandler<typeof signUpSchema> = async (
     const { email, username, password } = req.body;
 
     return res.status(200).json({ message: "ok", user: { email, username } });
-  } catch {
+  } catch(e){
+    console.log("error : ", e)
     return res.status(500).json({ error: "Something went wrong" });
   }
 };
@@ -23,9 +24,10 @@ export const signIn: ValidatedRequestHandler<typeof signInSchema> = async (
 ) => {
   try {
     const { email, password } = req.body;
-
+    
     return res.status(200).json({ message: "ok", email });
-  } catch {
+  } catch(e) {
+    console.log("error : ", e)
     return res.status(500).json({ error: "Something went wrong" });
   }
 };
