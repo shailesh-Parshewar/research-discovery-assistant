@@ -86,7 +86,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
     defaultValues: {
       email: "",
       password: "",
-      username: "",
+      username: mode == "sign-in" ? "registered" : "",
     },
     validators: {
       onChange: SignUpSchema,
