@@ -1,10 +1,12 @@
-import { Box, Center } from "@chakra-ui/react";
 import AuthForm from "../form";
+import { redirect } from "next/navigation";
+import { checkAuthenticated } from "@/utils/checkAuth";
 
-function SignInPage() {
-  return (
-        <AuthForm mode="sign-in" />
-  );
+async function SignInPage() {
+  
+  if(await checkAuthenticated())  redirect("/");
+
+  return <AuthForm mode="sign-in" />;
 }
 
 export default SignInPage;
