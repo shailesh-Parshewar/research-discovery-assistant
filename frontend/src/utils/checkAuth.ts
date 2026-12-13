@@ -1,15 +1,13 @@
-"use server"
+import { cookies } from "next/headers";
 
-import { cookies } from "next/headers"
+export const AUTH_COOKIE_NAME = "token";
 
 /**
- * checks if user is authenticated by checking if token cookie exists.
- * @returns Boolean
+ * Checks if user is authenticated by checking if token cookie exists.
  */
-export const checkAuthenticated = async () => {
-    const cookieData = await cookies();
-    const token = cookieData.get("token")
+export async function checkAuthenticated(): Promise<boolean> {
+  const cookieData = await cookies();
+  const token = cookieData.get(AUTH_COOKIE_NAME)?.value;
 
-    if(token && token.value.trim().length > 0) return true 
-    else return false
-} 
+  return typeof token === "string" && token.trim().length > 0;
+}
