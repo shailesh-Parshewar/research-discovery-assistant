@@ -53,7 +53,7 @@ export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
 const handleSignIn = async (data: SignUpFormData) => {
   console.log("form sign in");
-  const res = await fetch("api/auth/sign-in", {
+  const res = await fetch("/api/auth/sign-in", {
     method : "POST",
     headers : {
       "content-type" : "application/json"
@@ -67,7 +67,7 @@ const handleSignIn = async (data: SignUpFormData) => {
 
 const handleSignUp = async (data: SignUpFormData) => {
   console.log("form sign up");
-   const res = await fetch("api/auth/sign-up", {
+   const res = await fetch("/api/auth/sign-up", {
     method : "POST",
     headers : {
       "content-type" : "application/json"

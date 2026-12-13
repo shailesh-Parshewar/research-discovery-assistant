@@ -1,12 +1,11 @@
-import AuthForm from "../form";
-import { redirect } from "next/navigation";
 import { checkAuthenticated } from "@/utils/checkAuth";
+import { redirect } from "next/navigation";
+import AuthForm from "../form";
 
-async function SignInPage() {
-  
-  if(await checkAuthenticated())  redirect("/");
+export const instant = false;
+
+export default async function SignInPage() {
+  if (await checkAuthenticated()) redirect("/");
 
   return <AuthForm mode="sign-in" />;
 }
-
-export default SignInPage;
