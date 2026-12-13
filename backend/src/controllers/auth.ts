@@ -6,7 +6,6 @@ import type {
 import { db } from "../prisma/db";
 import bcrypt from "bcrypt"
 import { signAuthToken } from "../utils/jwt";
-import { create } from "node:domain";
 
 const SALT_ROUNDS = 4
 
@@ -59,7 +58,7 @@ export const signIn: ValidatedRequestHandler<typeof signInSchema> = async (
     const passwordMatched = await bcrypt.compare(password, user.password)
     // if password doesn't match return
     if (!passwordMatched) return res.status(400).json({ error: "Email or Password is not valid" })
-
+    
     // everything is good so we can sign the token now
     signAuthToken({ userId: user.id, email: user.email, username: user.username }, res)
     

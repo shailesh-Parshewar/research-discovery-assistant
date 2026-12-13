@@ -55,8 +55,7 @@ function getJwtSecret(): string {
   return "dev-jwt-secret-change-in-production";
 }
 
-export const signAuthToken = (payload: AuthTokenPayload, res: Response): string => {
-
+export const signAuthToken = (payload: AuthTokenPayload, res: Response) => {
   // getting expires_in from env if it doesn't exist we get the default value
   const expiresIn = (process.env["JWT_EXPIRES_IN"] ||
     DEFAULT_JWT_EXPIRES_IN) as NonNullable<SignOptions["expiresIn"]>;
@@ -64,7 +63,7 @@ export const signAuthToken = (payload: AuthTokenPayload, res: Response): string 
 
   // get signed jwt token using secret, expires_in value and a payload
   const token = jwt.sign(payload, getJwtSecret(), { expiresIn });
-
+  
   res.cookie(AUTH_COOKIE_NAME, token, {
     ...authCookieBaseOptions,
     maxAge: SEVEN_DAYS_MS,
