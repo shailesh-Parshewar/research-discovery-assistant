@@ -1,11 +1,11 @@
-import { Box, Center } from "@chakra-ui/react"
-import AuthForm from "../form"
+import { checkAuthenticated } from "@/utils/checkAuth";
+import { redirect } from "next/navigation";
+import AuthForm from "../form";
 
+export const instant = false;
 
-function SignUpPage() {
-  return (
-            <AuthForm mode="sign-up" />
-  )
+export default async function SignUpPage() {
+  if (await checkAuthenticated()) redirect("/");
+
+  return <AuthForm mode="sign-up" />;
 }
-
-export default SignUpPage

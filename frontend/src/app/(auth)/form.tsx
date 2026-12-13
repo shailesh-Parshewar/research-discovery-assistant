@@ -11,8 +11,6 @@ import {
   HStack,
   Input,
   Link,
-  Separator,
-  Spacer,
   Text,
 } from "@chakra-ui/react";
 import { useForm } from "@tanstack/react-form";
@@ -55,7 +53,7 @@ export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
 const handleSignIn = async (data: SignUpFormData) => {
   console.log("form sign in");
-  const res = await fetch("api/auth/sign-in", {
+  const res = await fetch("/api/auth/sign-in", {
     method : "POST",
     headers : {
       "content-type" : "application/json"
@@ -69,7 +67,7 @@ const handleSignIn = async (data: SignUpFormData) => {
 
 const handleSignUp = async (data: SignUpFormData) => {
   console.log("form sign up");
-   const res = await fetch("api/auth/sign-up", {
+   const res = await fetch("/api/auth/sign-up", {
     method : "POST",
     headers : {
       "content-type" : "application/json"
@@ -86,7 +84,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
     defaultValues: {
       email: "",
       password: "",
-      username: "",
+      username: mode == "sign-in" ? "registered" : "",
     },
     validators: {
       onChange: SignUpSchema,
