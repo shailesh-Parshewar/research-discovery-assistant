@@ -11,8 +11,6 @@ import {
   HStack,
   Input,
   Link,
-  Separator,
-  Spacer,
   Text,
 } from "@chakra-ui/react";
 import { useForm } from "@tanstack/react-form";
@@ -86,7 +84,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
     defaultValues: {
       email: "",
       password: "",
-      username: "",
+      username: mode == "sign-in" ? "registered" : "",
     },
     validators: {
       onChange: SignUpSchema,
