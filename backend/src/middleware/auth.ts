@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import type { ParamsDictionary, Query } from "express-serve-static-core";
 import { z } from "zod";
+import { verifyAuthToken } from "../utils/jwt";
 
 const emailSchema = z
   .string()
