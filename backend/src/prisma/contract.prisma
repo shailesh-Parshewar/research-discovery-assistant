@@ -1,10 +1,45 @@
 // use prisma-8
-
 model User {
-  id        Int      @id @default(autoincrement())
-  username  String
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @onUpdate(now())
+  id                Int               @id @default(autoincrement())
+  username          String
+  email             String            @unique
+  password          String
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @default(now()) @onUpdate(now())
+
+  workspaceMember   WorkspaceMember[] @relation(name: "workspace_member")
+
+  workspacesCreated Workspace[]       @relation(name: "workspace_created")
+}
+
+model Workspace {
+  id               Int               @id @default(autoincrement())
+  name             String
+  createdAt        Date              @default(now())
+  updatedAt        Date              @default(now()) @onUpdate(now())
+
+  owner            User              @relation(fields: [ownerId], references: [id], onDelete: Restrict, name: "workspace_created")
+  ownerId          Int
+  workspaceMembers WorkspaceMember[] @relation( name: "workspace_members")
+}
+
+enum WorkspaceMemberRole {
+  Viewer = "viewer"
+  Researcher = "researcher"
+  Owner = "owner"
+}
+
+model WorkspaceMember {
+  id          Int       @id @default(autoincrement())
+
+  workSpace  Workspace @relation(fields: [workSpaceId], references: [id], onDelete: Cascade, name: "workspace_members")
+  workSpaceId Int
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, name: "workspace_member")
+  userId      Int
+
+  role  WorkspaceMemberRole @default(Viewer)
+  
+  createdAt   Date      @default(now())
+  updatedAt   Date      @default(now()) @onUpdate(now())
 }
