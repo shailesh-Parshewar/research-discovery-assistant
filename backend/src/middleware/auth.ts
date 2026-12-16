@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import type { ParamsDictionary, Query } from "express-serve-static-core";
 import { z } from "zod";
-import { signInSchema, signUpSchema } from "./auth.schema";
+import { createWorkspaceSchema, signInSchema, signUpSchema } from "./auth.schema";
 
 export type ValidatedRequestHandler<
   TSchema extends z.ZodType,
@@ -33,3 +33,4 @@ function validateBody<TSchema extends z.ZodType>(
 
 export const sanitizeSignIn = validateBody(signInSchema);
 export const sanitizeSignUp = validateBody(signUpSchema);
+export const sanitizeWorkspace = validateBody(createWorkspaceSchema)
