@@ -1,28 +1,7 @@
 import type { RequestHandler } from "express";
 import type { ParamsDictionary, Query } from "express-serve-static-core";
 import { z } from "zod";
-import { verifyAuthToken } from "../utils/jwt";
-
-const emailSchema = z
-  .string()
-  .trim()
-  .min(1, "Email is required")
-  .toLowerCase()
-  .pipe(z.email());
-
-export const signUpSchema = z.object({
-  username: z.string().trim().min(1, "Username is required"),
-  email: emailSchema,
-  password: z.string().min(1, "Password is required"),
-});
-
-export const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, "Password is required"),
-});
-
-export type SignUpInput = z.infer<typeof signUpSchema>;
-export type SignInInput = z.infer<typeof signInSchema>;
+import { signInSchema, signUpSchema } from "./auth.schema";
 
 export type ValidatedRequestHandler<
   TSchema extends z.ZodType,
