@@ -54,29 +54,27 @@ export type SignUpFormData = z.infer<typeof SignUpSchema>;
 const handleSignIn = async (data: SignUpFormData) => {
   console.log("form sign in");
   const res = await fetch("/api/auth/sign-in", {
-    method : "POST",
-    headers : {
-      "content-type" : "application/json"
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
     },
-    body: JSON.stringify(data)
-  })
+    body: JSON.stringify(data),
+  });
 
-  const resData = await res.json()
-  console.log("response : ", resData)
+  if (res.ok) redirect("/");
 };
 
 const handleSignUp = async (data: SignUpFormData) => {
   console.log("form sign up");
-   const res = await fetch("/api/auth/sign-up", {
-    method : "POST",
-    headers : {
-      "content-type" : "application/json"
+  const res = await fetch("/api/auth/sign-up", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
     },
-    body: JSON.stringify(data)
-  })
+    body: JSON.stringify(data),
+  });
 
-  const resData = await res.json()
-  console.log("response : ", resData)
+  if (res.ok) redirect("/dashboard");
 };
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
@@ -93,8 +91,8 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
     },
     onSubmit: async ({ value }) => {
       console.log("form submit hit!");
-      if (mode == "sign-in") handleSignIn(value);
-      else handleSignUp(value);
+      if (mode == "sign-in") await handleSignIn(value);
+      else await handleSignUp(value);
     },
   });
 
@@ -266,24 +264,24 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                 </Button>
               )}
             />
-            <HStack justify="center" flexWrap="wrap" gap={1}>
-              <Text fontSize="sm" color="fg.muted">
-                {mode == "sign-in"
-                  ? "New to ScholarStream?"
-                  : "Already have an account?"}
-              </Text>
-
-              <Link
-                href={mode == "sign-up" ? "sign-in" : "sign-up"}
-                color="success.500"
-                fontSize="sm"
-                fontWeight="medium"
-              >
-                {mode == "sign-in" ? "Create an account" : "Sign in"}
-              </Link>
-            </HStack>
           </Fieldset.Root>
         </form>
+          <HStack justify="center" flexWrap="wrap" gap={1}>
+            <Text fontSize="sm" color="fg.muted">
+              {mode == "sign-in"
+                ? "New to ScholarStream?"
+                : "Already have an account?"}
+            </Text>
+
+            <Link
+              href={mode == "sign-up" ? "sign-in" : "sign-up"}
+              color="success.500"
+              fontSize="sm"
+              fontWeight="medium"
+            >
+              {mode == "sign-in" ? "Create an account" : "Sign in"}
+            </Link>
+          </HStack>
       </Card.Body>
     </Card.Root>
   );
