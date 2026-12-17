@@ -163,7 +163,7 @@ const config = defineConfig({
           },
           sidebar: {
             value: {
-              base: "{colors.brand.800}",
+              base: "{colors.brand.900}",
               _dark: "#101923",
             },
           },
