@@ -244,7 +244,8 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
             </HStack>
             <form.Subscribe
               selector={(state) => [state.canSubmit, state.isSubmitting]}
-              children={([canSubmit, isSubmitting]) => (
+            >
+              {([canSubmit, isSubmitting]) => (
                 <Button
                   w={"full"}
                   type="submit"
@@ -254,7 +255,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                   color="white"
                   px={4}
                   _hover={{ opacity: 0.9 }}
-                  // disabled={!canSubmit}
+                  disabled={!canSubmit}
                   loading={isSubmitting}
                 >
                   {mode == "sign-in" ? "Log in" : "Sign up"}
@@ -263,25 +264,25 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                   </Text>
                 </Button>
               )}
-            />
+            </form.Subscribe>
           </Fieldset.Root>
         </form>
-          <HStack justify="center" flexWrap="wrap" gap={1}>
-            <Text fontSize="sm" color="fg.muted">
-              {mode == "sign-in"
-                ? "New to ScholarStream?"
-                : "Already have an account?"}
-            </Text>
+        <HStack justify="center" flexWrap="wrap" gap={1}>
+          <Text fontSize="sm" color="fg.muted">
+            {mode == "sign-in"
+              ? "New to ScholarStream?"
+              : "Already have an account?"}
+          </Text>
 
-            <Link
-              href={mode == "sign-up" ? "sign-in" : "sign-up"}
-              color="success.500"
-              fontSize="sm"
-              fontWeight="medium"
-            >
-              {mode == "sign-in" ? "Create an account" : "Sign in"}
-            </Link>
-          </HStack>
+          <Link
+            href={mode == "sign-up" ? "sign-in" : "sign-up"}
+            color="success.500"
+            fontSize="sm"
+            fontWeight="medium"
+          >
+            {mode == "sign-in" ? "Create an account" : "Sign in"}
+          </Link>
+        </HStack>
       </Card.Body>
     </Card.Root>
   );

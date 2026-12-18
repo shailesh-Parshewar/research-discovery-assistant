@@ -1,9 +1,6 @@
-import { Box, Container, Heading, Text } from "@chakra-ui/react";
+import { Box, Container, Heading } from "@chakra-ui/react";
 import { ScholarStreamIcon } from "./icons";
-import Link from "next/link";
-import { ReactNode } from "react";
-import { LuAppWindow, LuBrackets, LuLayoutDashboard, LuNutOff, LuSearch } from "react-icons/lu";
-import { NavButton, NavButtonGroup } from "./(components)/components";
+import {  NavButtonGroup } from "./(components)/components";
 
 export const NavigationBar = () => {
   return (

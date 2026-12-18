@@ -1,7 +1,6 @@
-import { Box, Flex, Heading, ScrollArea } from "@chakra-ui/react";
+import { Box, Flex, Heading, Input, ScrollArea } from "@chakra-ui/react";
 import { ReactNode } from "react";
-import { SearchPapers } from "./(components)/components";
-import { NavigationBar } from "./aside";
+
 
 const HomeLayout = ({ children }: { children: ReactNode }) => {
   return (
