@@ -13,7 +13,8 @@ import {
   Link,
   Text,
 } from "@chakra-ui/react";
-import { useForm } from "@tanstack/react-form";
+import { FormOptions, useForm } from "@tanstack/react-form";
+import { redirect } from "next/navigation";
 import { useState } from "react";
 import z from "zod";
 
@@ -78,12 +79,12 @@ const handleSignUp = async (data: SignUpFormData) => {
 };
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
-  const form = useForm<SignUpFormData>({
+  const form = useForm({
     defaultValues: {
       email: "",
       password: "",
       username: mode == "sign-in" ? "registered" : "",
-    },
+    } as SignUpFormData,
     validators: {
       onChange: SignUpSchema,
       onBlur: SignUpSchema,
