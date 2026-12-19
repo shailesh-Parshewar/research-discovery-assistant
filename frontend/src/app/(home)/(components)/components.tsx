@@ -6,7 +6,6 @@ import {
   Input,
   InputGroup,
   Text,
-  useStatStyles,
 } from "@chakra-ui/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,8 +37,22 @@ export const signOut = async () => {
 
 export const SignOutButton = ({ isSignedIn }: { isSignedIn: boolean }) => {
   return (
-    <Button loading={!isSignedIn} onClick={signOut}>
-      Log out <LuLogOut />
+    <Button
+      border={"1px solid border.emphasized"}
+      color={"fg.inverted"}
+      outline={"none"}
+      _hover={{
+        bg: "whiteAlpha.300"
+      }}
+      w={"full"}
+      py={6}
+      loading={!isSignedIn}
+      onClick={signOut}
+      display={"flex"}
+      alignItems={"center"}
+      justifyContent={"start"}
+    >
+      <LuLogOut /> Log out
     </Button>
   );
 };
@@ -92,7 +105,7 @@ export const NavButtonGroup = () => {
         title="My Collections"
         href="/my-collections"
         icon={<LuNutOff />}
-      active={path.includes("/my-collections")}
+        active={path.includes("/my-collections")}
       />
       <NavButton
         title="Shared Workspaces"
@@ -124,6 +137,8 @@ export const NavButton = ({
           bg: "#253249",
           color: "fg.inverted",
         }}
+        color={active ? "fg.inverted" : ""}
+        bg={active ? "whiteAlpha.200" : "transparent"}
         boxShadow={active ? "-3px 0px lightgreen" : ""}
         display={"flex"}
         gap={4}
