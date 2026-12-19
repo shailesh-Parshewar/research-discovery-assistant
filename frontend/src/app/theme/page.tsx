@@ -6,6 +6,7 @@ import {
   Avatar,
   AvatarGroup,
   Badge,
+  Box,
   Breadcrumb,
   Button,
   Card,
@@ -128,6 +129,9 @@ export default function DesignSystemPage() {
             <Flex gap="2" wrap="wrap">
               {[
                 "Colors",
+                "Backgrounds",
+                "Foregrounds",
+                "Borders",
                 "Typography",
                 "Buttons",
                 "Forms",
@@ -155,75 +159,788 @@ export default function DesignSystemPage() {
 
         <Section
           title="Colors"
-          description="Semantic tokens from the existing application theme."
+          description="Semantic tokens, full brand/accent/slate scales, status palettes, and collaborator avatar tints from the ScholarStream screens."
         >
-          <SimpleGrid columns={{ base: 2, md: 3, lg: 5 }} gap="3">
-            {[
-              ["Canvas", "bg.canvas"],
-              ["Panel", "bg.panel"],
-              ["Subtle", "bg.subtle"],
-              ["Sidebar", "bg.sidebar"],
-              ["Primary", "primary"],
-              ["Accent", "accent"],
-              ["Success", "success"],
-              ["Warning", "warning"],
-              ["Danger", "danger"],
-              ["Information", "info"],
-            ].map(([label, token]) => (
-              <Stack
-                key={token}
-                bg="bg.panel"
-                border="1px solid"
-                borderColor="border"
-                borderRadius="card"
-                overflow="hidden"
-                gap="2"
-                pb="3"
-              >
+          <Example title="Semantic theme colors">
+            <SimpleGrid columns={{ base: 2, md: 3, lg: 5 }} gap="3">
+              {[
+                ["Canvas", "bg.canvas", "App backdrop"],
+                ["Panel", "bg.panel", "Cards & auth sheet"],
+                ["Subtle", "bg.subtle", "Tag chips & nested rows"],
+                ["Sidebar", "bg.sidebar", "Navigation rail"],
+                ["Primary", "primary", "Dark CTAs & brand navy"],
+                ["Accent", "accent", "Sage links & active borders"],
+                ["Success", "success", "Match badges & goals"],
+                ["Warning", "warning", "Pending & owner states"],
+                ["Danger", "danger", "Errors & destructive states"],
+                ["Information", "info", "Notices & distinct pills"],
+              ].map(([label, token, usage]) => (
                 <Stack
-                  bg={token}
-                  h="65px"
-                  borderBottom="1px solid"
+                  key={token}
+                  bg="bg.panel"
+                  border="1px solid"
                   borderColor="border"
-                />
-                <Stack px="3" gap="0">
-                  <Text fontWeight="medium" fontSize="sm">
-                    {label}
-                  </Text>
-                  <Text color="fg.muted" fontSize="xs">
-                    {token}
-                  </Text>
+                  borderRadius="card"
+                  overflow="hidden"
+                  gap="2"
+                  pb="3"
+                >
+                  <Stack
+                    bg={token}
+                    h="56px"
+                    borderBottom="1px solid"
+                    borderColor="border"
+                  />
+                  <Stack px="3" gap="0">
+                    <Text fontWeight="medium" fontSize="sm">
+                      {label}
+                    </Text>
+                    <Code fontSize="xs" width="fit-content" variant="plain" px="0">
+                      {token}
+                    </Code>
+                    <Text color="fg.subtle" fontSize="xs">
+                      {usage}
+                    </Text>
+                  </Stack>
                 </Stack>
+              ))}
+            </SimpleGrid>
+          </Example>
+
+          <Example title="Palette scales (brand, accent, slate & status)">
+            <Stack gap="5">
+              {[
+                {
+                  name: "Brand (Navy / Primary)",
+                  prefix: "brand",
+                  steps: [
+                    ["50", "#EFF4F7"],
+                    ["100", "#DFE9F0"],
+                    ["200", "#C4D4E1"],
+                    ["300", "#A4BDCE"],
+                    ["400", "#809FB8"],
+                    ["500", "#5D819D"],
+                    ["600", "#426782"],
+                    ["700", "#304E67"],
+                    ["800", "#1D344C"],
+                    ["900", "#172A3E"],
+                    ["950", "#101D2C"],
+                  ],
+                },
+                {
+                  name: "Accent (Sage Green / Exploration & Match)",
+                  prefix: "accent",
+                  steps: [
+                    ["50", "#F0F7F2"],
+                    ["100", "#E3EFE7"],
+                    ["200", "#C6DECE"],
+                    ["300", "#A4C9B2"],
+                    ["400", "#82B497"],
+                    ["500", "#689E7E"],
+                    ["600", "#548C72"],
+                    ["700", "#3F7259"],
+                    ["800", "#315A47"],
+                    ["900", "#234334"],
+                  ],
+                },
+                {
+                  name: "Slate (Neutral Surfaces, Borders & Text)",
+                  prefix: "slate",
+                  steps: [
+                    ["50", "#F8FAFC"],
+                    ["100", "#EDF2F7"],
+                    ["200", "#DCE4EC"],
+                    ["300", "#C5D0DC"],
+                    ["400", "#9AA9BA"],
+                    ["500", "#718096"],
+                    ["600", "#566579"],
+                    ["700", "#405065"],
+                    ["800", "#2E3D51"],
+                    ["900", "#263548"],
+                    ["950", "#182536"],
+                  ],
+                },
+              ].map((scale) => (
+                <Stack key={scale.prefix} gap="2">
+                  <Text fontSize="xs" fontWeight="semibold" color="fg.muted">
+                    {scale.name}
+                  </Text>
+                  <SimpleGrid columns={{ base: 4, sm: 6, md: 11 }} gap="2">
+                    {scale.steps.map(([step, hex]) => (
+                      <Stack key={step} gap="1">
+                        <Stack
+                          h="40px"
+                          bg={`${scale.prefix}.${step}`}
+                          borderRadius="control"
+                          border="1px solid"
+                          borderColor="border"
+                        />
+                        <Text fontSize="xs" fontWeight="medium" lineHeight="1.1">
+                          {scale.prefix}.{step}
+                        </Text>
+                        <Text fontSize="2xs" color="fg.subtle" lineHeight="1.1">
+                          {hex}
+                        </Text>
+                      </Stack>
+                    ))}
+                  </SimpleGrid>
+                </Stack>
+              ))}
+
+              <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap="4">
+                {[
+                  {
+                    name: "Success",
+                    prefix: "success",
+                    steps: [
+                      ["50", "#EAF5EE"],
+                      ["100", "#D4EBDD"],
+                      ["500", "#39805B"],
+                      ["600", "#2F6C4C"],
+                      ["700", "#24583D"],
+                    ],
+                  },
+                  {
+                    name: "Warning",
+                    prefix: "warning",
+                    steps: [
+                      ["50", "#FFF7E8"],
+                      ["100", "#FCEBCB"],
+                      ["500", "#B77936"],
+                      ["600", "#965F28"],
+                    ],
+                  },
+                  {
+                    name: "Danger",
+                    prefix: "danger",
+                    steps: [
+                      ["50", "#FEF0F0"],
+                      ["100", "#FBDDDD"],
+                      ["500", "#C45353"],
+                      ["600", "#A83F3F"],
+                    ],
+                  },
+                  {
+                    name: "Info",
+                    prefix: "info",
+                    steps: [
+                      ["50", "#EEF5FA"],
+                      ["100", "#DCEAF5"],
+                      ["500", "#477B9F"],
+                      ["600", "#356581"],
+                    ],
+                  },
+                ].map((status) => (
+                  <Stack key={status.prefix} gap="2">
+                    <Text fontSize="xs" fontWeight="semibold" color="fg.muted">
+                      {status.name}
+                    </Text>
+                    <Flex gap="2" wrap="wrap">
+                      {status.steps.map(([step, hex]) => (
+                        <Stack key={step} gap="1" minW="54px">
+                          <Stack
+                            h="34px"
+                            bg={`${status.prefix}.${step}`}
+                            borderRadius="control"
+                            border="1px solid"
+                            borderColor="border"
+                          />
+                          <Text fontSize="2xs" fontWeight="medium">
+                            {status.prefix}.{step}
+                          </Text>
+                          <Text fontSize="2xs" color="fg.subtle">
+                            {hex}
+                          </Text>
+                        </Stack>
+                      ))}
+                    </Flex>
+                  </Stack>
+                ))}
+              </SimpleGrid>
+            </Stack>
+          </Example>
+
+          <Example title="Collaborator & workspace avatar tints (Shared Workspaces)">
+            <Flex gap="4" wrap="wrap" align="center">
+              {[
+                { initials: "AC", name: "Alex Chen · Owner", bg: "warning.100", fg: "warning.600", border: "warning.500" },
+                { initials: "SP", name: "Sarah Patel · Researcher", bg: "accent.100", fg: "accent.700", border: "accent.300" },
+                { initials: "RS", name: "Rohit Sharma · Researcher", bg: "info.100", fg: "info.600", border: "info.500" },
+                { initials: "EW", name: "Emma Wilson · Viewer", bg: "slate.100", fg: "slate.700", border: "slate.300" },
+              ].map((member) => (
+                <HStack
+                  key={member.initials}
+                  gap="2.5"
+                  px="3"
+                  py="2"
+                  bg="bg.canvas"
+                  border="1px solid"
+                  borderColor="border"
+                  borderRadius="card"
+                >
+                  <Flex
+                    w="32px"
+                    h="32px"
+                    borderRadius="full"
+                    bg={member.bg}
+                    color={member.fg}
+                    border="1px solid"
+                    borderColor={member.border}
+                    align="center"
+                    justify="center"
+                    fontSize="xs"
+                    fontWeight="semibold"
+                  >
+                    {member.initials}
+                  </Flex>
+                  <Stack gap="0">
+                    <Text fontSize="xs" fontWeight="medium">
+                      {member.name}
+                    </Text>
+                    <Text fontSize="2xs" color="fg.subtle">
+                      bg: {member.bg} · fg: {member.fg}
+                    </Text>
+                  </Stack>
+                </HStack>
+              ))}
+            </Flex>
+          </Example>
+        </Section>
+
+        <Separator />
+
+        {/* BACKGROUNDS */}
+
+        <Section
+          title="Backgrounds"
+          description="All bg variants used across app shells, sidebars, tinted banners, badges, and interactive states."
+        >
+          <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="4">
+            {[
+              {
+                token: "bg.canvas",
+                title: "Canvas (bg.canvas)",
+                desc: "Main workspace backdrop behind cards, search results, and auth screen.",
+                fg: "fg.default",
+                border: "border",
+              },
+              {
+                token: "bg.panel",
+                title: "Panel (bg.panel)",
+                desc: "Elevated white surface for top header, stat cards, paper cards, and forms.",
+                fg: "fg.default",
+                border: "border",
+              },
+              {
+                token: "bg.subtle",
+                title: "Subtle (bg.subtle)",
+                desc: "Nested paper rows, filter pill tracks, topic chips, and muted icon boxes.",
+                fg: "fg.default",
+                border: "border.subtle",
+              },
+              {
+                token: "bg.muted",
+                title: "Muted (bg.muted)",
+                desc: "Soft neutral fill for search input bars, secondary pills, and inactive tracks.",
+                fg: "fg.default",
+                border: "border",
+              },
+              {
+                token: "bg.emphasized",
+                title: "Emphasized (bg.emphasized)",
+                desc: "Stronger neutral hover/pressed background for controls and chips.",
+                fg: "fg.default",
+                border: "border.emphasized",
+              },
+              {
+                token: "bg.sidebar",
+                title: "Sidebar (bg.sidebar)",
+                desc: "Persistent dark navy left navigation rail and brand chrome.",
+                fg: "fg.inverse",
+                border: "transparent",
+              },
+              {
+                token: "accent.50",
+                title: "Exploration Tint (accent.50)",
+                desc: "Soft sage surface for the Search & Discovery prompt banner and promo cards.",
+                fg: "accent.900",
+                border: "accent.200",
+              },
+              {
+                token: "success.50",
+                title: "Success Tint (success.50 / bg.success)",
+                desc: "Match percentage pills (98% Match), saved indicators, and completed goal days.",
+                fg: "success.700",
+                border: "success.100",
+              },
+              {
+                token: "info.50",
+                title: "Info Tint (info.50 / bg.info)",
+                desc: "Informational notices, distinct-approach comparison pills, and workspace tips.",
+                fg: "info.600",
+                border: "info.100",
+              },
+              {
+                token: "warning.50",
+                title: "Warning Tint (warning.50 / bg.warning)",
+                desc: "Owner badges, review reminders, and caution callouts.",
+                fg: "warning.600",
+                border: "warning.100",
+              },
+              {
+                token: "danger.50",
+                title: "Danger Tint (danger.50 / bg.error)",
+                desc: "Form validation error banner and destructive alert containers.",
+                fg: "danger.600",
+                border: "danger.100",
+              },
+              {
+                token: "primary",
+                title: "Primary Solid (primary)",
+                desc: "High-emphasis CTA buttons (Log in, Compare Selected Papers, Create Collection).",
+                fg: "fg.inverse",
+                border: "transparent",
+              },
+            ].map((item) => (
+              <Stack
+                key={item.token}
+                bg={item.token}
+                color={item.fg}
+                border="1px solid"
+                borderColor={item.border}
+                borderRadius="card"
+                p="4"
+                gap="1.5"
+              >
+                <Flex justify="space-between" align="center" gap="2">
+                  <Text fontWeight="semibold" fontSize="sm">
+                    {item.title}
+                  </Text>
+                  <Badge variant="outline" size="sm" bg="bg.panel" color="fg.default">
+                    {item.token}
+                  </Badge>
+                </Flex>
+                <Text fontSize="xs" opacity={0.85}>
+                  {item.desc}
+                </Text>
               </Stack>
             ))}
           </SimpleGrid>
 
-          <Example title="Surface hierarchy">
-            <Stack
-              bg="bg.canvas"
-              p="4"
-              borderRadius="md"
-              gap="3"
-            >
-              <Text fontSize="xs" color="fg.muted">
-                APPLICATION CANVAS
-              </Text>
+          <Example title="Surface hierarchy & sidebar overlay backgrounds">
+            <SimpleGrid columns={{ base: 1, lg: 3 }} gap="4">
+              <Stack bg="bg.sidebar" p="4" borderRadius="card" gap="2">
+                <Text fontSize="xs" color="whiteAlpha.600" fontWeight="semibold">
+                  SIDEBAR OVERLAYS (bg.sidebar)
+                </Text>
+                <Box
+                  px="3"
+                  py="2"
+                  borderRadius="control"
+                  bg="whiteAlpha.200"
+                  color="white"
+                  fontSize="sm"
+                  fontWeight="semibold"
+                >
+                  Active nav (whiteAlpha.200)
+                </Box>
+                <Box
+                  px="3"
+                  py="2"
+                  borderRadius="control"
+                  bg="whiteAlpha.100"
+                  color="whiteAlpha.800"
+                  fontSize="sm"
+                >
+                  Hover nav (whiteAlpha.100)
+                </Box>
+                <Box
+                  px="3"
+                  py="2"
+                  borderRadius="control"
+                  border="1px solid"
+                  borderColor="whiteAlpha.100"
+                  color="whiteAlpha.700"
+                  fontSize="xs"
+                >
+                  User footer & divider (whiteAlpha.100)
+                </Box>
+              </Stack>
+
               <Stack
-                bg="bg.panel"
-                border="1px solid"
-                borderColor="border"
+                gridColumn={{ lg: "span 2" }}
+                bg="bg.canvas"
                 p="4"
                 borderRadius="card"
-                gap="2"
+                border="1px solid"
+                borderColor="border"
+                gap="3"
               >
-                <Heading size="md">Panel surface</Heading>
-                <Text color="fg.muted" fontSize="sm">
-                  A typical card or content container.
+                <Text fontSize="xs" color="fg.subtle" fontWeight="semibold">
+                  LAYERED WORKSPACE CANVAS (bg.canvas)
                 </Text>
-                <BoxPlaceholder />
+                <Stack
+                  bg="bg.panel"
+                  border="1px solid"
+                  borderColor="border"
+                  p="4"
+                  borderRadius="card"
+                  gap="3"
+                >
+                  <Flex justify="space-between" align="center" wrap="wrap" gap="2">
+                    <Heading size="sm">Paper Card (bg.panel)</Heading>
+                    <Badge bg="success.50" color="success.700" border="1px solid" borderColor="success.100">
+                      98% Match (success.50)
+                    </Badge>
+                  </Flex>
+                  <Box
+                    bg="accent.50"
+                    border="1px solid"
+                    borderColor="accent.200"
+                    p="3"
+                    borderRadius="control"
+                  >
+                    <Text fontSize="xs" color="accent.900">
+                      Exploration banner / AI prompt highlight using accent.50 + accent.200
+                    </Text>
+                  </Box>
+                  <BoxPlaceholder />
+                </Stack>
               </Stack>
-            </Stack>
+            </SimpleGrid>
           </Example>
+        </Section>
+
+        <Separator />
+
+        {/* FOREGROUNDS */}
+
+        <Section
+          title="Foregrounds"
+          description="Text, icon, and link fg variants across light panels, tinted pills, and dark sidebar surfaces."
+        >
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+            <Example title="Core & semantic foreground tokens">
+              <Stack gap="3">
+                {[
+                  {
+                    token: "fg.default",
+                    sample: "Good afternoon, Researcher — Primary heading & paper titles",
+                    bg: "bg.canvas",
+                  },
+                  {
+                    token: "fg.muted",
+                    sample: "Patrick Lewis, Ethan Perez, Aleksandra Piktus, et al. — Authors & abstracts",
+                    bg: "bg.canvas",
+                  },
+                  {
+                    token: "fg.subtle",
+                    sample: "SMALL STEPS, MEANINGFUL DISCOVERIES. — Eyebrows, breadcrumbs & timestamps",
+                    bg: "bg.canvas",
+                  },
+                  {
+                    token: "fg.inverse",
+                    sample: "Log in / Compare Selected Papers — Text on primary & dark surfaces",
+                    bg: "primary",
+                  },
+                  {
+                    token: "accent",
+                    sample: "Create an account · View all collections → — Interactive links & active icons",
+                    bg: "bg.canvas",
+                  },
+                  {
+                    token: "success",
+                    sample: "98% Match · Saved to Collection · Shared focus: Quantum Computing",
+                    bg: "success.50",
+                  },
+                  {
+                    token: "warning",
+                    sample: "Pending metadata · Owner role · Weekly goal reminder",
+                    bg: "warning.50",
+                  },
+                  {
+                    token: "danger",
+                    sample: "Check highlighted fields before proceeding — Validation & error copy",
+                    bg: "danger.50",
+                  },
+                  {
+                    token: "info",
+                    sample: "Distinct approach · 200M+ papers indexed · Workspace notice",
+                    bg: "info.50",
+                  },
+                ].map((item) => (
+                  <Flex
+                    key={item.token}
+                    justify="space-between"
+                    align="center"
+                    gap="3"
+                    p="2.5"
+                    borderRadius="control"
+                    bg={item.bg}
+                    border="1px solid"
+                    borderColor="border.subtle"
+                    wrap="wrap"
+                  >
+                    <Text color={item.token} fontSize="sm" fontWeight="medium" flex="1" minW="200px">
+                      {item.sample}
+                    </Text>
+                    <Badge variant="outline" size="sm" bg="bg.panel" color="fg.default">
+                      {item.token}
+                    </Badge>
+                  </Flex>
+                ))}
+              </Stack>
+            </Example>
+
+            <Example title="Typography & foreground pairing from ScholarStream UI">
+              <Stack gap="4">
+                <Stack
+                  p="4"
+                  bg="bg.canvas"
+                  border="1px solid"
+                  borderColor="border"
+                  borderRadius="card"
+                  gap="1.5"
+                >
+                  <Text fontSize="2xs" color="fg.subtle" letterSpacing="0.08em" fontWeight="semibold">
+                    WORKSPACE / SEARCH &amp; DISCOVERY
+                  </Text>
+                  <Text fontSize="2xs" color="fg.subtle" letterSpacing="0.1em" textTransform="uppercase">
+                    A little curiosity. Endless possibilities.
+                  </Text>
+                  <Heading size="xl" color="fg.default">
+                    Find your next breakthrough.
+                  </Heading>
+                  <Text fontSize="sm" color="fg.muted">
+                    Discover the research that matters. Connect ideas. Move knowledge forward.
+                  </Text>
+                  <HStack pt="1" gap="4">
+                    <Text fontSize="xs" fontWeight="semibold" color="accent">
+                      Why this matches →
+                    </Text>
+                    <Text fontSize="xs" fontWeight="medium" color="success">
+                      ✓ Saved to Collection
+                    </Text>
+                    <Text fontSize="xs" color="fg.subtle">
+                      13,640 citations
+                    </Text>
+                  </HStack>
+                </Stack>
+
+                <Stack bg="bg.sidebar" p="4" borderRadius="card" gap="2">
+                  <Text fontSize="2xs" color="whiteAlpha.600" letterSpacing="0.08em" textTransform="uppercase">
+                    Dark Sidebar Foreground Hierarchy
+                  </Text>
+                  <Text fontSize="sm" fontWeight="semibold" color="fg.inverse">
+                    ScholarStream · Active Dashboard (fg.inverse)
+                  </Text>
+                  <Text fontSize="sm" color="whiteAlpha.800">
+                    Search &amp; Discovery · Paper Comparison (whiteAlpha.800)
+                  </Text>
+                  <Text fontSize="xs" color="whiteAlpha.600">
+                    Demo account · Help &amp; resources (whiteAlpha.600)
+                  </Text>
+                </Stack>
+              </Stack>
+            </Example>
+          </SimpleGrid>
+        </Section>
+
+        <Separator />
+
+        {/* BORDERS */}
+
+        <Section
+          title="Borders"
+          description="All border colors, widths, dashed/solid styles, radii, and elevation shadows seen in the ScholarStream mockups."
+        >
+          <Example title="Border colors & semantic highlights">
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
+              {[
+                {
+                  name: "Default Border (border)",
+                  token: "border",
+                  width: "1px",
+                  style: "solid",
+                  bg: "bg.panel",
+                  desc: "Standard card outlines, header dividers, table cells, and inputs.",
+                },
+                {
+                  name: "Subtle Border (border.subtle)",
+                  token: "border.subtle",
+                  width: "1px",
+                  style: "solid",
+                  bg: "bg.panel",
+                  desc: "Inner paper rows, activity feed dividers, and topic chips.",
+                },
+                {
+                  name: "Emphasized Border (border.emphasized)",
+                  token: "border.emphasized",
+                  width: "1px",
+                  style: "solid",
+                  bg: "bg.panel",
+                  desc: "Hover state on search inputs, outline buttons, and filter controls.",
+                },
+                {
+                  name: "Active Accent Border (accent)",
+                  token: "accent",
+                  width: "1.5px",
+                  style: "solid",
+                  bg: "bg.panel",
+                  desc: "Selected stat cards (My Collections) and selected paper comparison cards.",
+                },
+                {
+                  name: "Soft Accent Border (accent.200)",
+                  token: "accent.200",
+                  width: "1px",
+                  style: "solid",
+                  bg: "accent.50",
+                  desc: "Research exploration banner, match badges, and shared-focus pills.",
+                },
+                {
+                  name: "Dashed Empty / Invite Border (slate.300)",
+                  token: "slate.300",
+                  width: "1.5px",
+                  style: "dashed",
+                  bg: "bg.canvas",
+                  desc: "Create a collection slot, + Invite Member button, and open goal days.",
+                },
+                {
+                  name: "Success Border (success.500)",
+                  token: "success.500",
+                  width: "1px",
+                  style: "solid",
+                  bg: "success.50",
+                  desc: "Completed weekly goal indicators and positive status outlines.",
+                },
+                {
+                  name: "Info Border (info.500)",
+                  token: "info.500",
+                  width: "1px",
+                  style: "solid",
+                  bg: "info.50",
+                  desc: "Informational alerts and researcher/workspace callout borders.",
+                },
+                {
+                  name: "Error / Danger Border (border.error)",
+                  token: "border.error",
+                  width: "1px",
+                  style: "solid",
+                  bg: "danger.50",
+                  desc: "Invalid form inputs and error alert containers.",
+                },
+              ].map((b) => (
+                <Stack
+                  key={b.name}
+                  p="4"
+                  bg={b.bg}
+                  borderWidth={b.width}
+                  borderStyle={b.style}
+                  borderColor={b.token}
+                  borderRadius="card"
+                  gap="1.5"
+                >
+                  <Flex justify="space-between" align="center" gap="2" wrap="wrap">
+                    <Text fontWeight="semibold" fontSize="sm">
+                      {b.name}
+                    </Text>
+                    <Code fontSize="2xs">{`${b.width} ${b.style} ${b.token}`}</Code>
+                  </Flex>
+                  <Text fontSize="xs" color="fg.muted">
+                    {b.desc}
+                  </Text>
+                </Stack>
+              ))}
+            </SimpleGrid>
+          </Example>
+
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+            <Example title="Border radii tokens">
+              <SimpleGrid columns={{ base: 2, sm: 4 }} gap="3">
+                {[
+                  { token: "control", px: "6px", usage: "Inputs, buttons, pills" },
+                  { token: "card", px: "9px", usage: "Stat & paper cards" },
+                  { token: "panel", px: "12px", usage: "Auth card & tables" },
+                  { token: "full", px: "9999px", usage: "Avatars & goal dots" },
+                ].map((r) => (
+                  <Stack
+                    key={r.token}
+                    p="3"
+                    bg="bg.canvas"
+                    border="1px solid"
+                    borderColor="border"
+                    borderRadius={r.token}
+                    align="center"
+                    textAlign="center"
+                    gap="1"
+                  >
+                    <Text fontSize="sm" fontWeight="semibold">
+                      {r.token}
+                    </Text>
+                    <Code fontSize="xs">{r.px}</Code>
+                    <Text fontSize="2xs" color="fg.subtle">
+                      {r.usage}
+                    </Text>
+                  </Stack>
+                ))}
+              </SimpleGrid>
+            </Example>
+
+            <Example title="Elevation & directional dividers">
+              <Stack gap="3">
+                <SimpleGrid columns={{ base: 1, sm: 3 }} gap="3">
+                  <Stack
+                    p="3"
+                    bg="bg.panel"
+                    border="1px solid"
+                    borderColor="border"
+                    borderRadius="card"
+                    boxShadow="none"
+                  >
+                    <Text fontSize="xs" fontWeight="semibold">Flat / Outline</Text>
+                    <Code fontSize="2xs">{'boxShadow="none"'}</Code>
+                  </Stack>
+                  <Stack
+                    p="3"
+                    bg="bg.panel"
+                    border="1px solid"
+                    borderColor="border"
+                    borderRadius="card"
+                    boxShadow="card"
+                  >
+                    <Text fontSize="xs" fontWeight="semibold">Card Shadow</Text>
+                    <Code fontSize="2xs">{'boxShadow="card"'}</Code>
+                  </Stack>
+                  <Stack
+                    p="3"
+                    bg="bg.panel"
+                    border="1px solid"
+                    borderColor="border"
+                    borderRadius="panel"
+                    boxShadow="elevated"
+                  >
+                    <Text fontSize="xs" fontWeight="semibold">Elevated Shadow</Text>
+                    <Code fontSize="2xs">{'boxShadow="elevated"'}</Code>
+                  </Stack>
+                </SimpleGrid>
+
+                <Flex
+                  justify="space-between"
+                  align="center"
+                  p="3"
+                  bg="bg.panel"
+                  borderTop="1px solid"
+                  borderBottom="1px solid"
+                  borderColor="border"
+                >
+                  <Text fontSize="xs" color="fg.muted">
+                    Directional bar divider (borderTop / borderBottom used in topbar, comparison sticky bar &amp; table rows)
+                  </Text>
+                  <Badge variant="outline" size="sm">1px border</Badge>
+                </Flex>
+              </Stack>
+            </Example>
+          </SimpleGrid>
         </Section>
 
         <Separator />
