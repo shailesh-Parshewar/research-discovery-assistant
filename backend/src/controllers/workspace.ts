@@ -1,5 +1,5 @@
-import type { AuthenticatedValidatedRequestHandler, ValidatedRequestHandler } from "../middleware/auth";
 import type { createWorkspaceSchema } from "../middleware/auth.schema";
+import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { db } from "../prisma/db";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
 import { getWorkspacesFromUser, getWorkspaceWithName, Workspace } from "./db.utils";

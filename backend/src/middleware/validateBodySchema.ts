@@ -2,7 +2,9 @@ import type { RequestHandler } from "express";
 import type { ParamsDictionary, Query } from "express-serve-static-core";
 
 import type z from "zod";
+import type { AuthLocals } from "../utils/jwt";
 
+// this is for when user is unauthenticated and is trying to sign-in or sign-up
 export type ValidatedRequestHandler<
   TSchema extends z.ZodType,
   LocalsObj extends Record<string, any> = Record<string, any>,
@@ -10,6 +12,15 @@ export type ValidatedRequestHandler<
   ResBody = any,
   ReqQuery = Query,
 > = RequestHandler<P, ResBody, z.infer<TSchema>, ReqQuery, LocalsObj>;
+
+// this is for when an authenticated user creates something. For example, workspaces.
+export type AuthenticatedValidatedRequestHandler<
+  TSchema extends z.ZodType,
+  P = ParamsDictionary,
+  ResBody = any,
+  ReqQuery = Query,
+> = RequestHandler<P, ResBody, z.infer<TSchema>, ReqQuery, AuthLocals>;
+
 
 export function validateBody<TSchema extends z.ZodType>(
   schema: TSchema
