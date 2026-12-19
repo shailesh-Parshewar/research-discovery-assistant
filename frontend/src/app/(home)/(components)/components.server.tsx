@@ -7,7 +7,7 @@ export const SignOutButtonComp = async () => {
 
   return (
      <Suspense>
-        <SignOutButton isSignedIn={isUserSignedIn} />
+        <SignOutButton isSignedIn={isUserSignedIn ? true : false} />
      </Suspense>
   );
 };

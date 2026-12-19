@@ -114,7 +114,7 @@ interface PasswordStrengthMeterProps extends StackProps {
 }
 
 export const PasswordStrengthMeter = React.forwardRef<
-  HTMLBoxElement,
+  HTMLDivElement,
   PasswordStrengthMeterProps
 >(function PasswordStrengthMeter(props, ref) {
   const { max = 4, value, ...rest } = props

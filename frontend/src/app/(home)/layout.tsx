@@ -1,5 +1,7 @@
-import { Box, Flex, Heading, Input, ScrollArea } from "@chakra-ui/react";
+import { Box, Flex,ScrollArea } from "@chakra-ui/react";
 import { ReactNode } from "react";
+import { NavigationBar } from "./aside";
+import { SearchPapers } from "./(components)/components";
 
 
 const HomeLayout = ({ children }: { children: ReactNode }) => {
@@ -12,38 +14,34 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
       w={"full"}
       display={"flex"}
     >
-      <Box
-        as="aside"
-        w={"xs"}
-        bg={"bg.sidebar"}
-        minH="full"
-        overflowY={"auto"}
-        overflowX={"hidden"}
-      >
-        <Heading color="fg.inverted">Navbar</Heading>
-      </Box>
-
+      <NavigationBar />
       <ScrollArea.Root
         flexDir={"column"}
         flexGrow={1}
-        maxH={"full"}
         overflowY="auto"
         overflowX="wrap"
       >
         <ScrollArea.Viewport>
-          <ScrollArea.Content>
+          <ScrollArea.Content
+            display={"flex"}
+            flexDirection="column"
+            minH={"svh"}
+          >
             <Flex
               w={"full"}
-              h={"4rem"}
-              borderColor={"border.info"}
               borderWidth={"thin"}
+              justifyContent={"space-between"}
+              px={8}
+              py={2}
             >
-              <Input placeholder="search" />
+              <SearchPapers />
             </Flex>
-            <Box flexGrow={1} minH={"100rem"}>{children}</Box>
+            <Box flexGrow={1}  bg={"bg.muted"}>
+              {children}
+            </Box>
           </ScrollArea.Content>
         </ScrollArea.Viewport>
-        <ScrollArea.Scrollbar mr={2} my={2}>
+        <ScrollArea.Scrollbar mr={2} my={16}>
           <ScrollArea.Thumb />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
