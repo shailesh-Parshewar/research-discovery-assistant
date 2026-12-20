@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { verifyAuthToken } from "../utils/jwt";
 import { createWorkspace, getWorkspaceList } from "../controllers/workspace";
-import { sanitizeWorkspace } from "../middleware/auth";
+import { sanitizeWorkspace } from "../middleware/workspace";
 
 const workspaceRouter = Router()
 

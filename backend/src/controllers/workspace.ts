@@ -1,8 +1,8 @@
-import type { createWorkspaceSchema } from "../middleware/auth.schema";
+import type { createWorkspaceSchema } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { db } from "../prisma/db";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
-import { getWorkspacesFromUser, getWorkspaceWithName, Workspace } from "./db.utils";
+import { getWorkspacesFromUser, getWorkspaceWithName } from "./db.utils";
 
 
 export const getWorkspaceList: AuthenticatedRequestHandler = async (req, res) => {
