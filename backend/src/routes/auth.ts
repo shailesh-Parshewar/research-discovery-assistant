@@ -16,6 +16,6 @@ authRouter.post("/sign-out", verifyAuthToken, async (req, res) => {
         return res.status(200).json({ error : "Something went wrong"})
     }
 })
-authRouter.get("/me", verifyAuthToken, async (req,res) => { return res.status(200).json({ message: "ok" })})
+authRouter.get("/me", verifyAuthToken, async (req,res) => { return res.status(200).json({ message: "ok", ok : true, data : res.locals.user})})
 
 export default authRouter;
