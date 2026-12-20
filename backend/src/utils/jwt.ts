@@ -102,3 +102,11 @@ export const verifyAuthToken: AuthenticatedRequestHandler = (req, res, next) => 
     res.status(403).json({ error: "Invalid or expired token." });
   }
 };
+
+
+export const DeleteAuthToken = (res: Response) => {
+  res.cookie(AUTH_COOKIE_NAME, "", {
+    ...authCookieBaseOptions,
+    maxAge: 0
+  })
+}
