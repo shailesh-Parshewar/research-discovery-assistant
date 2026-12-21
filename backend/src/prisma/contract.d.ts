@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'97cf9503ce1cf9fdafd9180e5cd60c32a9df54ee2c4d65e5345ef97f5c2547d7'>;
+  StorageHashBase<'3891e40a3d863824e44994bfda7f377f30da505267d8de182c5d72ddfe9d9458'>;
 export type ExecutionHash =
   ExecutionHashBase<'31aad91841b5cc8868eb99e92689755f6c56d5999776a389fdc63b6bb2c519c7'>;
 export type ProfileHash =
@@ -329,6 +329,16 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_SearchHistory = {
+    createdAt: FieldOutputTypes['public']['SearchHistory']['createdAt'];
+    filtersJson: FieldOutputTypes['public']['SearchHistory']['filtersJson'];
+    id: FieldOutputTypes['public']['SearchHistory']['id'];
+    queryText: FieldOutputTypes['public']['SearchHistory']['queryText'];
+    resultCount: FieldOutputTypes['public']['SearchHistory']['resultCount'];
+    userId: FieldOutputTypes['public']['SearchHistory']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -336,9 +346,10 @@ export namespace Models {
     password: FieldOutputTypes['public']['User']['password'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
+    searchHistories: public_SearchHistory[];
     workspaceMember: public_WorkspaceMember[];
     workspacesCreated: public_Workspace[];
-    readonly [RelationKeys]?: 'workspaceMember' | 'workspacesCreated';
+    readonly [RelationKeys]?: 'searchHistories' | 'workspaceMember' | 'workspacesCreated';
   };
   export type public_Workspace = {
     createdAt: FieldOutputTypes['public']['Workspace']['createdAt'];
@@ -365,6 +376,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    SearchHistory: Models.public_SearchHistory;
     User: Models.public_User;
     Workspace: Models.public_Workspace;
     WorkspaceMember: Models.public_WorkspaceMember;
@@ -389,6 +401,80 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly SearchHistory: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly filtersJson: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly queryText: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly resultCount: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'SearchHistory_userId_idx_a489d58a';
+                  readonly prefix: 'SearchHistory_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SearchHistory';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -614,6 +700,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly SearchHistory: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SearchHistory';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly Workspace: { readonly namespace: 'public' & NamespaceId; readonly model: 'Workspace' };
     readonly WorkspaceMember: {
@@ -625,6 +715,61 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly SearchHistory: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly filtersJson: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly queryText: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resultCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'SearchHistory';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly filtersJson: { readonly column: 'filtersJson' };
+                readonly id: { readonly column: 'id' };
+                readonly queryText: { readonly column: 'queryText' };
+                readonly resultCount: { readonly column: 'resultCount' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly createdAt: {
@@ -661,6 +806,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly searchHistories: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SearchHistory';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly workspaceMember: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;

@@ -10,6 +10,8 @@ model User {
   workspaceMember   WorkspaceMember[] @relation(name: "workspace_member")
 
   workspacesCreated Workspace[]       @relation(name: "workspace_created")
+
+  searchHistories   SearchHistory[]   @relation(name: "user_search_history")
 }
 
 model Workspace {
@@ -20,7 +22,7 @@ model Workspace {
 
   owner            User              @relation(fields: [ownerId], references: [id], onDelete: Restrict, name: "workspace_created")
   ownerId          Int
-  workspaceMembers WorkspaceMember[] @relation( name: "workspace_members")
+  workspaceMembers WorkspaceMember[] @relation(name: "workspace_members")
 }
 
 enum WorkspaceMemberRole {
@@ -30,16 +32,26 @@ enum WorkspaceMemberRole {
 }
 
 model WorkspaceMember {
-  id          Int       @id @default(autoincrement())
+  id          Int                 @id @default(autoincrement())
 
-  workSpace  Workspace @relation(fields: [workSpaceId], references: [id], onDelete: Cascade, name: "workspace_members")
+  workSpace   Workspace           @relation(fields: [workSpaceId], references: [id], onDelete: Cascade, name: "workspace_members")
   workSpaceId Int
 
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, name: "workspace_member")
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade, name: "workspace_member")
   userId      Int
 
-  role  WorkspaceMemberRole @default(Viewer)
-  
-  createdAt   Date      @default(now())
-  updatedAt   Date      @default(now()) @onUpdate(now())
+  role        WorkspaceMemberRole @default(Viewer)
+
+  createdAt   Date                @default(now())
+  updatedAt   Date                @default(now()) @onUpdate(now())
+}
+
+model SearchHistory {
+  id          Int      @id @default(autoincrement())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_search_history")
+  userId      Int
+  queryText   String
+  filtersJson Json?
+  resultCount Int      @default(0)
+  createdAt   DateTime @default(now())
 }
