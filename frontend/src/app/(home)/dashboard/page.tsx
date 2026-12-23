@@ -44,14 +44,11 @@ const page = async () => {
   if (!user) redirect("/sign-in");
 
   return (
-    <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} py={6}>
+    <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={6}>
       <Stack gap={6}>
         {/* Header / Greeting */}
         <Flex justify="space-between" align={{ base: "start", md: "end" }} direction={{ base: "column", md: "row" }} gap={2}>
           <Stack gap={1}>
-            <Text fontSize="xs" color="fg.muted">
-              Workspace / Dashboard
-            </Text>
             <Heading size="2xl" color="fg.default">
               Good afternoon, {user.username || "Researcher"}
             </Heading>
