@@ -1,6 +1,7 @@
 "use client";
 import {
   Box,
+  Breadcrumb,
   Button,
   Container,
   Input,
@@ -148,5 +149,79 @@ export const NavButton = ({
         <Text fontSize={"lgx"}>{title}</Text>
       </Box>
     </Link>
+  );
+};
+
+const ROUTE_LABELS: Record<string, string> = {
+  dashboard: "Dashboard",
+  search: "Search & Discovery",
+  "paper-comparison": "Paper Comparison",
+  "my-collections": "My Collections",
+  "shared-workspaces": "Shared Workspaces",
+  "create-workspace": "Create Workspace",
+  profile: "Profile",
+};
+
+const formatSegment = (segment: string) =>
+  ROUTE_LABELS[segment] ??
+  segment
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+
+export const Breadcrumbs = () => {
+  const pathname = usePathname();
+  const segments = pathname.split("/").filter(Boolean);
+
+  return (
+    <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={6} pb={1}>
+      <Breadcrumb.Root size="sm">
+        <Breadcrumb.List gap={2}>
+          <Breadcrumb.Item>
+            <Breadcrumb.Link
+              asChild
+              color="fg.subtle"
+              fontSize="xs"
+              _hover={{ color: "fg.default", textDecoration: "none" }}
+            >
+              <Link href="/dashboard">Workspace</Link>
+            </Breadcrumb.Link>
+          </Breadcrumb.Item>
+          {segments.map((segment, index) => {
+            const href = "/" + segments.slice(0, index + 1).join("/");
+            const isLast = index === segments.length - 1;
+            const label = formatSegment(segment);
+
+            return (
+              <Box key={href} display="contents">
+                <Breadcrumb.Separator color="fg.subtle" fontSize="xs">
+                  /
+                </Breadcrumb.Separator>
+                <Breadcrumb.Item>
+                  {isLast ? (
+                    <Breadcrumb.CurrentLink
+                      color="fg.default"
+                      fontSize="xs"
+                      fontWeight="medium"
+                    >
+                      {label}
+                    </Breadcrumb.CurrentLink>
+                  ) : (
+                    <Breadcrumb.Link
+                      asChild
+                      color="fg.subtle"
+                      fontSize="xs"
+                      _hover={{ color: "fg.default", textDecoration: "none" }}
+                    >
+                      <Link href={href}>{label}</Link>
+                    </Breadcrumb.Link>
+                  )}
+                </Breadcrumb.Item>
+              </Box>
+            );
+          })}
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
+    </Box>
   );
 };
