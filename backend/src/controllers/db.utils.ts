@@ -12,6 +12,10 @@ export const Workspace = db.orm.public.Workspace
  * workspace model object for easy access
  */
 export const WorkspaceMember = db.orm.public.WorkspaceMember
+/**
+ * search history model object for easy access
+ */
+export const SearchHistory = db.orm.public.SearchHistory
 
 /**
  * 
@@ -28,3 +32,21 @@ export const getWorkspacesFromUser = async (userId : number) => await WorkspaceM
  * @returns the workspaces with the same name that user has created.
  */
 export const getWorkspaceWithName = async (name: string, userId: number) => await Workspace.where({ownerId : userId, name : name}).first()
+
+export interface CreateSearchHistoryInput {
+  userId: number;
+  queryText: string;
+  filtersJson: Record<string, unknown> | null;
+  resultCount: number;
+}
+
+/**
+ * Persists a user's search query, applied filters, and result count to SearchHistory.
+ */
+export const createSearchHistory = async (input: CreateSearchHistoryInput) =>
+  await SearchHistory.create({
+    userId: input.userId,
+    queryText: input.queryText,
+    filtersJson: input.filtersJson as never,
+    resultCount: input.resultCount,
+  });
