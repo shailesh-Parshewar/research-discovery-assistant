@@ -1,7 +1,7 @@
 import { Box, Flex,ScrollArea } from "@chakra-ui/react";
 import { ReactNode } from "react";
 import { NavigationBar } from "./aside";
-import { SearchPapers } from "./(components)/components";
+import { Breadcrumbs, SearchPapers } from "./(components)/components";
 
 
 const HomeLayout = ({ children }: { children: ReactNode }) => {
@@ -37,6 +37,7 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
               <SearchPapers />
             </Flex>
             <Box flexGrow={1}  bg={"bg.muted"}>
+              <Breadcrumbs />
               {children}
             </Box>
           </ScrollArea.Content>
