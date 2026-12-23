@@ -1,5 +1,6 @@
 import type { searchPapersSchema } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
+import { planResearchQueries } from "../services/queryPlanner";
 import { searchAllDatabases } from "../services/searchAggregator";
 import { createSearchHistory } from "./db.utils";
 
@@ -13,23 +14,42 @@ export const search: AuthenticatedValidatedRequestHandler<
     const { query, databases, limit, openAccessOnly, fromYear, toYear } =
       req.body;
 
+    const queryPlan = await planResearchQueries(query, databases);
+
+    const effectiveOpenAccessOnly =
+      openAccessOnly ?? queryPlan.extractedFilters.openAccessOnly;
+    let effectiveFromYear = fromYear ?? queryPlan.extractedFilters.fromYear;
+    let effectiveToYear = toYear ?? queryPlan.extractedFilters.toYear;
+
+    if (
+      effectiveFromYear !== undefined &&
+      effectiveToYear !== undefined &&
+      effectiveFromYear > effectiveToYear
+    ) {
+      effectiveFromYear = fromYear;
+      effectiveToYear = toYear;
+    }
+
     const result = await searchAllDatabases(
       {
         query,
         limit: limit ?? DEFAULT_LIMIT_PER_DATABASE,
-        openAccessOnly,
-        fromYear,
-        toYear,
+        openAccessOnly: effectiveOpenAccessOnly,
+        fromYear: effectiveFromYear,
+        toYear: effectiveToYear,
       },
-      databases
+      databases,
+      queryPlan
     );
 
     const filters: Record<string, unknown> = {};
     if (databases !== undefined) filters["databases"] = databases;
     if (limit !== undefined) filters["limit"] = limit;
-    if (openAccessOnly !== undefined) filters["openAccessOnly"] = openAccessOnly;
-    if (fromYear !== undefined) filters["fromYear"] = fromYear;
-    if (toYear !== undefined) filters["toYear"] = toYear;
+    if (effectiveOpenAccessOnly !== undefined) {
+      filters["openAccessOnly"] = effectiveOpenAccessOnly;
+    }
+    if (effectiveFromYear !== undefined) filters["fromYear"] = effectiveFromYear;
+    if (effectiveToYear !== undefined) filters["toYear"] = effectiveToYear;
 
     await createSearchHistory({
       userId: user.userId,

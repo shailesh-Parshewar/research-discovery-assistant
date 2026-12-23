@@ -64,12 +64,18 @@ export interface DatabaseSearchResult {
 
 export interface AggregatedSearchResponse {
   query: string;
+  queryPlan?: {
+    usedLlm: boolean;
+    intentSummary: string;
+    discipline: string;
+  } | undefined;
   totalUnique: number;
   papers: NormalizedPaper[];
   sources: Array<{
     database: ResearchDatabaseId;
     status: "ok" | "skipped" | "error";
     count: number;
+    reproducibleQuery?: string | undefined;
     reason?: string | undefined;
   }>;
 }

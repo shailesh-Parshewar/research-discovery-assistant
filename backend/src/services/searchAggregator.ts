@@ -18,6 +18,7 @@ import { searchPubMed } from "./databases/pubmed";
 import { searchSemanticScholar } from "./databases/semanticScholar";
 import { searchSpringerNature } from "./databases/springerNature";
 import { searchZenodo } from "./databases/zenodo";
+import type { ResearchQueryPlan } from "./queryPlanner";
 import {
   DEFAULT_SEARCH_DATABASES,
   type AggregatedSearchResponse,
@@ -86,18 +87,35 @@ function mergePaper(
 
 /**
  * Fans out a paper search query across selected research databases and deduplicates results.
+ * When a queryPlan is provided, uses per-database reproducible queries and records skipped databases.
  */
 export async function searchAllDatabases(
   params: PaperSearchParams,
-  databases?: ResearchDatabaseId[]
+  databases?: ResearchDatabaseId[],
+  queryPlan?: ResearchQueryPlan
 ): Promise<AggregatedSearchResponse> {
-  const selectedDatabases =
-    databases && databases.length > 0
-      ? Array.from(new Set(databases))
-      : DEFAULT_SEARCH_DATABASES;
+  const targets = queryPlan
+    ? queryPlan.selected.map((item) => ({
+        database: item.database,
+        query: item.query,
+      }))
+    : (databases && databases.length > 0
+        ? Array.from(new Set(databases))
+        : DEFAULT_SEARCH_DATABASES
+      ).map((database) => ({
+        database,
+        query: params.query,
+      }));
+
+  const queryByDatabase = new Map(targets.map((t) => [t.database, t.query]));
 
   const settled = await Promise.all(
-    selectedDatabases.map((dbId) => DATABASE_SEARCHERS[dbId](params))
+    targets.map((target) =>
+      DATABASE_SEARCHERS[target.database]({
+        ...params,
+        query: target.query,
+      })
+    )
   );
 
   const deduped = new Map<string, NormalizedPaper>();
@@ -113,15 +131,38 @@ export async function searchAllDatabases(
 
   const papers = Array.from(deduped.values());
 
-  return {
-    query: params.query,
-    totalUnique: papers.length,
-    papers,
-    sources: settled.map((s) => ({
+  const executedSources: AggregatedSearchResponse["sources"] = settled.map(
+    (s) => ({
       database: s.database,
       status: s.status,
       count: s.papers.length,
+      reproducibleQuery: queryByDatabase.get(s.database),
       ...(s.reason !== undefined ? { reason: s.reason } : {}),
-    })),
+    })
+  );
+
+  const skippedSources: AggregatedSearchResponse["sources"] = (
+    queryPlan?.skipped ?? []
+  ).map((s) => ({
+    database: s.database,
+    status: "skipped",
+    count: 0,
+    reason: s.reason,
+  }));
+
+  return {
+    query: params.query,
+    ...(queryPlan
+      ? {
+          queryPlan: {
+            usedLlm: queryPlan.usedLlm,
+            intentSummary: queryPlan.intentSummary,
+            discipline: queryPlan.discipline,
+          },
+        }
+      : {}),
+    totalUnique: papers.length,
+    papers,
+    sources: [...executedSources, ...skippedSources],
   };
 }
