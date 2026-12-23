@@ -16,6 +16,10 @@
       "model": "User",
       "namespace": "public"
     },
+    "UserBookmark": {
+      "model": "UserBookmark",
+      "namespace": "public"
+    },
     "Workspace": {
       "model": "Workspace",
       "namespace": "public"
@@ -140,7 +144,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "bookmarkedBy": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paperId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBookmark",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "abstract": {
@@ -324,6 +344,21 @@
               }
             },
             "relations": {
+              "bookmarks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBookmark",
+                  "namespace": "public"
+                }
+              },
               "searchHistories": {
                 "cardinality": "1:N",
                 "on": {
@@ -393,6 +428,83 @@
               },
               "namespaceId": "public",
               "table": "User"
+            }
+          },
+          "UserBookmark": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "paperId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "paper": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "paperId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Paper",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "paperId": {
+                  "column": "paperId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserBookmark"
             }
           },
           "Workspace": {
@@ -864,6 +976,99 @@
                 }
               ]
             },
+            "UserBookmark": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "paperId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "UserBookmark_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserBookmark"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "UserBookmark_paperId_idx_7a142489"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "paperId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserBookmark"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Paper"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "paperId"
+                  ],
+                  "name": "UserBookmark_paperId_idx_7a142489",
+                  "prefix": "UserBookmark_paperId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "UserBookmark_userId_idx_a489d58a",
+                  "prefix": "UserBookmark_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "userId",
+                  "paperId"
+                ]
+              },
+              "uniques": []
+            },
             "Workspace": {
               "columns": {
                 "createdAt": {
@@ -1088,7 +1293,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "53525ce40c9d2ac93c30301a0eec33a1f5107cdf4aec4b071f0bd773daac645f"
+    "storageHash": "fb6d58da8fc35eb2e3aa768a29021b81b2a1858c9b1c43253d25437f48cfd550"
   },
   "execution": {
     "executionHash": "31aad91841b5cc8868eb99e92689755f6c56d5999776a389fdc63b6bb2c519c7",

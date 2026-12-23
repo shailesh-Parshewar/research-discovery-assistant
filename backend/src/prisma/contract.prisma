@@ -12,6 +12,8 @@ model User {
   workspacesCreated Workspace[]       @relation(name: "workspace_created")
 
   searchHistories   SearchHistory[]   @relation(name: "user_search_history")
+
+  bookmarks         UserBookmark[]    @relation(name: "user_bookmarks")
 }
 
 model Workspace {
@@ -68,4 +70,16 @@ model Paper {
   contentFts      Raw(sql`tsvector`)?
   embedding       Raw(sql`vector(1024)`)?
   createdAt       DateTime                     @default(now())
+
+  bookmarkedBy    UserBookmark[]               @relation(name: "paper_bookmarks")
+}
+
+model UserBookmark {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_bookmarks")
+  userId    Int
+  paper     Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade, name: "paper_bookmarks")
+  paperId   Int
+  createdAt DateTime @default(now())
+
+  @@id([userId, paperId])
 }
