@@ -14,6 +14,8 @@ model User {
   searchHistories   SearchHistory[]   @relation(name: "user_search_history")
 
   bookmarks         UserBookmark[]    @relation(name: "user_bookmarks")
+
+  workspacePapersAdded WorkspacePaper[] @relation(name: "user_added_workspace_papers")
 }
 
 model Workspace {
@@ -25,6 +27,7 @@ model Workspace {
   owner            User              @relation(fields: [ownerId], references: [id], onDelete: Restrict, name: "workspace_created")
   ownerId          Int
   workspaceMembers WorkspaceMember[] @relation(name: "workspace_members")
+  workspacePapers  WorkspacePaper[]  @relation(name: "workspace_papers")
 }
 
 enum WorkspaceMemberRole {
@@ -72,6 +75,7 @@ model Paper {
   createdAt       DateTime                     @default(now())
 
   bookmarkedBy    UserBookmark[]               @relation(name: "paper_bookmarks")
+  workspacePapers WorkspacePaper[]             @relation(name: "paper_workspaces")
 }
 
 model UserBookmark {
@@ -82,4 +86,16 @@ model UserBookmark {
   createdAt DateTime @default(now())
 
   @@id([userId, paperId])
+}
+
+model WorkspacePaper {
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, name: "workspace_papers")
+  workspaceId Int
+  paper       Paper     @relation(fields: [paperId], references: [id], onDelete: Cascade, name: "paper_workspaces")
+  paperId     Int
+  addedByUser User      @relation(fields: [addedBy], references: [id], onDelete: Restrict, name: "user_added_workspace_papers")
+  addedBy     Int
+  notes       String?
+
+  @@id([workspaceId, paperId])
 }
