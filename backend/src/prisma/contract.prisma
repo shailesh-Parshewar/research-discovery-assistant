@@ -16,6 +16,8 @@ model User {
   bookmarks         UserBookmark[]    @relation(name: "user_bookmarks")
 
   workspacePapersAdded WorkspacePaper[] @relation(name: "user_added_workspace_papers")
+
+  stagedCitations   StagedCitation[]  @relation(name: "user_staged_citations")
 }
 
 model Workspace {
@@ -28,6 +30,7 @@ model Workspace {
   ownerId          Int
   workspaceMembers WorkspaceMember[] @relation(name: "workspace_members")
   workspacePapers  WorkspacePaper[]  @relation(name: "workspace_papers")
+  stagedCitations  StagedCitation[]  @relation(name: "workspace_staged_citations")
 }
 
 enum WorkspaceMemberRole {
@@ -76,6 +79,7 @@ model Paper {
 
   bookmarkedBy    UserBookmark[]               @relation(name: "paper_bookmarks")
   workspacePapers WorkspacePaper[]             @relation(name: "paper_workspaces")
+  stagedCitations StagedCitation[]             @relation(name: "paper_staged_citations")
 }
 
 model UserBookmark {
@@ -98,4 +102,18 @@ model WorkspacePaper {
   notes       String?
 
   @@id([workspaceId, paperId])
+}
+
+model StagedCitation {
+  id          Int       @id @default(autoincrement())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, name: "workspace_staged_citations")
+  workspaceId Int
+  paper       Paper     @relation(fields: [paperId], references: [id], onDelete: Cascade, name: "paper_staged_citations")
+  paperId     Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_staged_citations")
+  userId      Int
+  title       String
+  quotedText  String
+  paperUrl    String?
+  createdAt   DateTime  @default(now())
 }
