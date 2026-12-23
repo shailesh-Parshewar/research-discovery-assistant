@@ -18,6 +18,8 @@ model User {
   workspacePapersAdded WorkspacePaper[] @relation(name: "user_added_workspace_papers")
 
   stagedCitations   StagedCitation[]  @relation(name: "user_staged_citations")
+
+  workspaceInvitesSent WorkspaceInvite[] @relation(name: "user_workspace_invites")
 }
 
 model Workspace {
@@ -31,6 +33,7 @@ model Workspace {
   workspaceMembers WorkspaceMember[] @relation(name: "workspace_members")
   workspacePapers  WorkspacePaper[]  @relation(name: "workspace_papers")
   stagedCitations  StagedCitation[]  @relation(name: "workspace_staged_citations")
+  workspaceInvites WorkspaceInvite[] @relation(name: "workspace_invites")
 }
 
 enum WorkspaceMemberRole {
@@ -116,4 +119,16 @@ model StagedCitation {
   quotedText  String
   paperUrl    String?
   createdAt   DateTime  @default(now())
+}
+
+model WorkspaceInvite {
+  id          Int                 @id @default(autoincrement())
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade, name: "workspace_invites")
+  workspaceId Int
+  invitedBy   User                @relation(fields: [invitedById], references: [id], onDelete: Cascade, name: "user_workspace_invites")
+  invitedById Int
+  role        WorkspaceMemberRole @default(Viewer)
+  isUsed      Boolean             @default(false)
+  expiresAt   DateTime?
+  createdAt   DateTime            @default(now())
 }
