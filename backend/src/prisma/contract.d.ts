@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3891e40a3d863824e44994bfda7f377f30da505267d8de182c5d72ddfe9d9458'>;
+  StorageHashBase<'9aaaf8d5b12dd002a99c98e1802f00d31ae62e7242badc05e56a9521d1e4aef1'>;
 export type ExecutionHash =
   ExecutionHashBase<'31aad91841b5cc8868eb99e92689755f6c56d5999776a389fdc63b6bb2c519c7'>;
 export type ProfileHash =
@@ -278,6 +278,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly WorkspaceInvite: {
+        readonly role: {
+          readonly output: 'viewer' | 'researcher' | 'owner';
+          readonly input: 'viewer' | 'researcher' | 'owner';
+        };
+      };
       readonly WorkspaceMember: {
         readonly role: {
           readonly output: 'viewer' | 'researcher' | 'owner';
@@ -305,6 +311,12 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly WorkspaceInvite: {
+      readonly role: {
+        readonly output: 'viewer' | 'researcher' | 'owner';
+        readonly input: 'viewer' | 'researcher' | 'owner';
+      };
+    };
     readonly WorkspaceMember: {
       readonly role: {
         readonly output: 'viewer' | 'researcher' | 'owner';
@@ -329,6 +341,23 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Paper = {
+    abstract: FieldOutputTypes['public']['Paper']['abstract'];
+    authors: FieldOutputTypes['public']['Paper']['authors'];
+    contentFts: FieldOutputTypes['public']['Paper']['contentFts'];
+    createdAt: FieldOutputTypes['public']['Paper']['createdAt'];
+    doi: FieldOutputTypes['public']['Paper']['doi'];
+    embedding: FieldOutputTypes['public']['Paper']['embedding'];
+    id: FieldOutputTypes['public']['Paper']['id'];
+    pdfUrl: FieldOutputTypes['public']['Paper']['pdfUrl'];
+    publicationYear: FieldOutputTypes['public']['Paper']['publicationYear'];
+    title: FieldOutputTypes['public']['Paper']['title'];
+    venue: FieldOutputTypes['public']['Paper']['venue'];
+    bookmarkedBy: public_UserBookmark[];
+    stagedCitations: public_StagedCitation[];
+    workspacePapers: public_WorkspacePaper[];
+    readonly [RelationKeys]?: 'bookmarkedBy' | 'stagedCitations' | 'workspacePapers';
+  };
   export type public_SearchHistory = {
     createdAt: FieldOutputTypes['public']['SearchHistory']['createdAt'];
     filtersJson: FieldOutputTypes['public']['SearchHistory']['filtersJson'];
@@ -339,6 +368,20 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_StagedCitation = {
+    createdAt: FieldOutputTypes['public']['StagedCitation']['createdAt'];
+    id: FieldOutputTypes['public']['StagedCitation']['id'];
+    paperId: FieldOutputTypes['public']['StagedCitation']['paperId'];
+    paperUrl: FieldOutputTypes['public']['StagedCitation']['paperUrl'];
+    quotedText: FieldOutputTypes['public']['StagedCitation']['quotedText'];
+    title: FieldOutputTypes['public']['StagedCitation']['title'];
+    userId: FieldOutputTypes['public']['StagedCitation']['userId'];
+    workspaceId: FieldOutputTypes['public']['StagedCitation']['workspaceId'];
+    paper: public_Paper;
+    user: public_User;
+    workspace: public_Workspace;
+    readonly [RelationKeys]?: 'paper' | 'user' | 'workspace';
+  };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -346,10 +389,29 @@ export namespace Models {
     password: FieldOutputTypes['public']['User']['password'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
+    bookmarks: public_UserBookmark[];
     searchHistories: public_SearchHistory[];
+    stagedCitations: public_StagedCitation[];
+    workspaceInvitesSent: public_WorkspaceInvite[];
     workspaceMember: public_WorkspaceMember[];
+    workspacePapersAdded: public_WorkspacePaper[];
     workspacesCreated: public_Workspace[];
-    readonly [RelationKeys]?: 'searchHistories' | 'workspaceMember' | 'workspacesCreated';
+    readonly [RelationKeys]?:
+      | 'bookmarks'
+      | 'searchHistories'
+      | 'stagedCitations'
+      | 'workspaceInvitesSent'
+      | 'workspaceMember'
+      | 'workspacePapersAdded'
+      | 'workspacesCreated';
+  };
+  export type public_UserBookmark = {
+    createdAt: FieldOutputTypes['public']['UserBookmark']['createdAt'];
+    paperId: FieldOutputTypes['public']['UserBookmark']['paperId'];
+    userId: FieldOutputTypes['public']['UserBookmark']['userId'];
+    paper: public_Paper;
+    user: public_User;
+    readonly [RelationKeys]?: 'paper' | 'user';
   };
   export type public_Workspace = {
     createdAt: FieldOutputTypes['public']['Workspace']['createdAt'];
@@ -358,8 +420,24 @@ export namespace Models {
     ownerId: FieldOutputTypes['public']['Workspace']['ownerId'];
     updatedAt: FieldOutputTypes['public']['Workspace']['updatedAt'];
     owner: public_User;
+    stagedCitations: public_StagedCitation[];
+    workspaceInvites: public_WorkspaceInvite[];
     workspaceMembers: public_WorkspaceMember[];
-    readonly [RelationKeys]?: 'owner' | 'workspaceMembers';
+    workspacePapers: public_WorkspacePaper[];
+    readonly [RelationKeys]?:
+      'owner' | 'stagedCitations' | 'workspaceInvites' | 'workspaceMembers' | 'workspacePapers';
+  };
+  export type public_WorkspaceInvite = {
+    createdAt: FieldOutputTypes['public']['WorkspaceInvite']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['WorkspaceInvite']['expiresAt'];
+    id: FieldOutputTypes['public']['WorkspaceInvite']['id'];
+    invitedById: FieldOutputTypes['public']['WorkspaceInvite']['invitedById'];
+    isUsed: FieldOutputTypes['public']['WorkspaceInvite']['isUsed'];
+    role: FieldOutputTypes['public']['WorkspaceInvite']['role'];
+    workspaceId: FieldOutputTypes['public']['WorkspaceInvite']['workspaceId'];
+    invitedBy: public_User;
+    workspace: public_Workspace;
+    readonly [RelationKeys]?: 'invitedBy' | 'workspace';
   };
   export type public_WorkspaceMember = {
     createdAt: FieldOutputTypes['public']['WorkspaceMember']['createdAt'];
@@ -372,14 +450,29 @@ export namespace Models {
     workSpace: public_Workspace;
     readonly [RelationKeys]?: 'user' | 'workSpace';
   };
+  export type public_WorkspacePaper = {
+    addedBy: FieldOutputTypes['public']['WorkspacePaper']['addedBy'];
+    notes: FieldOutputTypes['public']['WorkspacePaper']['notes'];
+    paperId: FieldOutputTypes['public']['WorkspacePaper']['paperId'];
+    workspaceId: FieldOutputTypes['public']['WorkspacePaper']['workspaceId'];
+    addedByUser: public_User;
+    paper: public_Paper;
+    workspace: public_Workspace;
+    readonly [RelationKeys]?: 'addedByUser' | 'paper' | 'workspace';
+  };
 }
 
 export declare const models: {
   public: {
+    Paper: Models.public_Paper;
     SearchHistory: Models.public_SearchHistory;
+    StagedCitation: Models.public_StagedCitation;
     User: Models.public_User;
+    UserBookmark: Models.public_UserBookmark;
     Workspace: Models.public_Workspace;
+    WorkspaceInvite: Models.public_WorkspaceInvite;
     WorkspaceMember: Models.public_WorkspaceMember;
+    WorkspacePaper: Models.public_WorkspacePaper;
   };
 };
 
@@ -401,6 +494,92 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Paper: {
+              columns: {
+                readonly abstract: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly authors: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly contentFts: {
+                  readonly dataType: 'sql/raw';
+                  readonly codecId: 'sql/raw@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly sql: 'tsvector' };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly doi: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly embedding: {
+                  readonly dataType: 'sql/raw';
+                  readonly codecId: 'sql/raw@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly sql: 'vector(1024)' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly pdfUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly publicationYear: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly venue: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['doi'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly SearchHistory: {
               columns: {
                 readonly createdAt: {
@@ -475,6 +654,124 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly StagedCitation: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly paperId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paperUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly quotedText: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly workspaceId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'StagedCitation_paperId_idx_7a142489';
+                  readonly prefix: 'StagedCitation_paperId_idx';
+                  readonly columns: readonly ['paperId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'StagedCitation_userId_idx_a489d58a';
+                  readonly prefix: 'StagedCitation_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'StagedCitation_workspaceId_idx_ba65f874';
+                  readonly prefix: 'StagedCitation_workspaceId_idx';
+                  readonly columns: readonly ['workspaceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'StagedCitation';
+                    readonly columns: readonly ['workspaceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Workspace';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'StagedCitation';
+                    readonly columns: readonly ['paperId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Paper';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'StagedCitation';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -526,6 +823,72 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['email'] }];
               indexes: readonly [];
               foreignKeys: readonly [];
+            };
+            readonly UserBookmark: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly paperId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId', 'paperId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'UserBookmark_paperId_idx_7a142489';
+                  readonly prefix: 'UserBookmark_paperId_idx';
+                  readonly columns: readonly ['paperId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserBookmark_userId_idx_a489d58a';
+                  readonly prefix: 'UserBookmark_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserBookmark';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserBookmark';
+                    readonly columns: readonly ['paperId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Paper';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly Workspace: {
               columns: {
@@ -582,6 +945,109 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Workspace';
                     readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly WorkspaceInvite: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly invitedById: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isUsed: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'viewer'>;
+                  };
+                  readonly many: false;
+                };
+                readonly workspaceId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'WorkspaceInvite_invitedById_idx_61689f37';
+                  readonly prefix: 'WorkspaceInvite_invitedById_idx';
+                  readonly columns: readonly ['invitedById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkspaceInvite_workspaceId_idx_ba65f874';
+                  readonly prefix: 'WorkspaceInvite_workspaceId_idx';
+                  readonly columns: readonly ['workspaceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkspaceInvite';
+                    readonly columns: readonly ['workspaceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Workspace';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkspaceInvite';
+                    readonly columns: readonly ['invitedById'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -683,6 +1149,94 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly WorkspacePaper: {
+              columns: {
+                readonly addedBy: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly paperId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly workspaceId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['workspaceId', 'paperId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'WorkspacePaper_addedBy_idx_2b119622';
+                  readonly prefix: 'WorkspacePaper_addedBy_idx';
+                  readonly columns: readonly ['addedBy'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkspacePaper_paperId_idx_7a142489';
+                  readonly prefix: 'WorkspacePaper_paperId_idx';
+                  readonly columns: readonly ['paperId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkspacePaper_workspaceId_idx_ba65f874';
+                  readonly prefix: 'WorkspacePaper_workspaceId_idx';
+                  readonly columns: readonly ['workspaceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkspacePaper';
+                    readonly columns: readonly ['workspaceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Workspace';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkspacePaper';
+                    readonly columns: readonly ['paperId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Paper';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkspacePaper';
+                    readonly columns: readonly ['addedBy'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly WorkspaceMemberRole: {
@@ -700,21 +1254,151 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Paper: { readonly namespace: 'public' & NamespaceId; readonly model: 'Paper' };
     readonly SearchHistory: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'SearchHistory';
     };
+    readonly StagedCitation: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StagedCitation';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly UserBookmark: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'UserBookmark';
+    };
     readonly Workspace: { readonly namespace: 'public' & NamespaceId; readonly model: 'Workspace' };
+    readonly WorkspaceInvite: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkspaceInvite';
+    };
     readonly WorkspaceMember: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'WorkspaceMember';
+    };
+    readonly WorkspacePaper: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkspacePaper';
     };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Paper: {
+            readonly fields: {
+              readonly abstract: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly authors: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly contentFts: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'tsvector' };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly doi: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly embedding: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'vector(1024)' };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly pdfUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publicationYear: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly venue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly bookmarkedBy: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserBookmark';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paperId'];
+                };
+              };
+              readonly stagedCitations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StagedCitation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paperId'];
+                };
+              };
+              readonly workspacePapers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkspacePaper';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paperId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Paper';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly abstract: { readonly column: 'abstract' };
+                readonly authors: { readonly column: 'authors' };
+                readonly contentFts: { readonly column: 'contentFts' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly doi: { readonly column: 'doi' };
+                readonly embedding: { readonly column: 'embedding' };
+                readonly id: { readonly column: 'id' };
+                readonly pdfUrl: { readonly column: 'pdfUrl' };
+                readonly publicationYear: { readonly column: 'publicationYear' };
+                readonly title: { readonly column: 'title' };
+                readonly venue: { readonly column: 'venue' };
+              };
+            };
+          };
           readonly SearchHistory: {
             readonly fields: {
               readonly createdAt: {
@@ -770,6 +1454,95 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly StagedCitation: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly paperId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly paperUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly quotedText: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly workspaceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly paper: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Paper';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paperId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workspace: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Workspace';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['workspaceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'StagedCitation';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly paperId: { readonly column: 'paperId' };
+                readonly paperUrl: { readonly column: 'paperUrl' };
+                readonly quotedText: { readonly column: 'quotedText' };
+                readonly title: { readonly column: 'title' };
+                readonly userId: { readonly column: 'userId' };
+                readonly workspaceId: { readonly column: 'workspaceId' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly createdAt: {
@@ -806,6 +1579,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly bookmarks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserBookmark';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly searchHistories: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -817,6 +1601,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly stagedCitations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StagedCitation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly workspaceInvitesSent: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkspaceInvite';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['invitedById'];
+                };
+              };
               readonly workspaceMember: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -826,6 +1632,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly workspacePapersAdded: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkspacePaper';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['addedBy'];
                 };
               };
               readonly workspacesCreated: {
@@ -850,6 +1667,58 @@ type ContractBase = Omit<
                 readonly password: { readonly column: 'password' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
+              };
+            };
+          };
+          readonly UserBookmark: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly paperId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly paper: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Paper';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paperId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserBookmark';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly paperId: { readonly column: 'paperId' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -886,6 +1755,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly stagedCitations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StagedCitation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['workspaceId'];
+                };
+              };
+              readonly workspaceInvites: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkspaceInvite';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['workspaceId'];
+                };
+              };
               readonly workspaceMembers: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -895,6 +1786,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['workSpaceId'];
+                };
+              };
+              readonly workspacePapers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkspacePaper';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['workspaceId'];
                 };
               };
             };
@@ -907,6 +1809,82 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly WorkspaceInvite: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly invitedById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isUsed: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly workspaceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly invitedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['invitedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workspace: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Workspace';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['workspaceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WorkspaceInvite';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly invitedById: { readonly column: 'invitedById' };
+                readonly isUsed: { readonly column: 'isUsed' };
+                readonly role: { readonly column: 'role' };
+                readonly workspaceId: { readonly column: 'workspaceId' };
               };
             };
           };
@@ -970,6 +1948,71 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
                 readonly workSpaceId: { readonly column: 'workSpaceId' };
+              };
+            };
+          };
+          readonly WorkspacePaper: {
+            readonly fields: {
+              readonly addedBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paperId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly workspaceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly addedByUser: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['addedBy'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paper: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Paper';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paperId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workspace: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Workspace';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['workspaceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WorkspacePaper';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly addedBy: { readonly column: 'addedBy' };
+                readonly notes: { readonly column: 'notes' };
+                readonly paperId: { readonly column: 'paperId' };
+                readonly workspaceId: { readonly column: 'workspaceId' };
               };
             };
           };
