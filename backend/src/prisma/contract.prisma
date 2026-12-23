@@ -55,3 +55,17 @@ model SearchHistory {
   resultCount Int      @default(0)
   createdAt   DateTime @default(now())
 }
+
+model Paper {
+  id              Int                          @id @default(autoincrement())
+  doi             String?                      @unique
+  title           String
+  abstract        String?
+  authors         String[]                     @default([])
+  publicationYear Int?
+  venue           String?
+  pdfUrl          String?
+  contentFts      Raw(sql`tsvector`)?
+  embedding       Raw(sql`vector(1024)`)?
+  createdAt       DateTime                     @default(now())
+}
