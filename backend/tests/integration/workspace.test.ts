@@ -1,0 +1,137 @@
+import jwt from "jsonwebtoken";
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const dbMocks = vi.hoisted(() => ({
+  workspaceFirst: vi.fn(),
+  workspaceMemberAll: vi.fn(),
+  txWorkspaceCreate: vi.fn(),
+  txWorkspaceMemberCreate: vi.fn(),
+}));
+
+vi.mock("../../src/prisma/db", () => ({
+  db: {
+    orm: {
+      public: {
+        User: {
+          whereUnique: () => ({ first: vi.fn() }),
+          create: vi.fn(),
+        },
+        Workspace: {
+          where: () => ({ first: dbMocks.workspaceFirst }),
+        },
+        WorkspaceMember: {
+          where: () => ({
+            select: () => ({
+              include: () => ({ all: dbMocks.workspaceMemberAll }),
+            }),
+          }),
+        },
+        SearchHistory: {
+          create: vi.fn(),
+        },
+      },
+    },
+    transaction: async (
+      cb: (tx: {
+        orm: {
+          public: {
+            Workspace: { create: typeof dbMocks.txWorkspaceCreate };
+            WorkspaceMember: { create: typeof dbMocks.txWorkspaceMemberCreate };
+          };
+        };
+      }) => Promise<unknown>
+    ) =>
+      await cb({
+        orm: {
+          public: {
+            Workspace: { create: dbMocks.txWorkspaceCreate },
+            WorkspaceMember: { create: dbMocks.txWorkspaceMemberCreate },
+          },
+        },
+      }),
+  },
+}));
+
+import app from "../../src/app";
+
+function signTestCookie(): string {
+  const token = jwt.sign(
+    { userId: 10, email: "researcher@example.com", username: "researcher" },
+    process.env["JWT_SECRET"]!
+  );
+  return `token=${token}`;
+}
+
+describe("/workspace endpoints", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("GET /workspace requires authentication and returns user workspaces", async () => {
+    const unauth = await request(app).get("/workspace");
+    expect(unauth.status).toBe(401);
+
+    dbMocks.workspaceMemberAll.mockResolvedValue([
+      { role: "owner", workSpace: { id: 1, name: "NLP Lab" } },
+    ]);
+
+    const res = await request(app)
+      .get("/workspace")
+      .set("Cookie", [signTestCookie()]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("ok");
+    expect(res.body.data).toHaveLength(1);
+  });
+
+  it("POST /workspace/create validates input and rejects duplicate workspace names", async () => {
+    const invalid = await request(app)
+      .post("/workspace/create")
+      .set("Cookie", [signTestCookie()])
+      .send({ name: "Lab", description: "short", domain: "ai" });
+    expect(invalid.status).toBe(400);
+
+    dbMocks.workspaceFirst.mockResolvedValue({ id: 9, name: "NLP Lab" });
+    const dup = await request(app)
+      .post("/workspace/create")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        name: "NLP Lab",
+        description: "Workspace for transformer research",
+        domain: "ai",
+      });
+    expect(dup.status).toBe(400);
+    expect(dup.body.error).toContain("already created a workspace");
+  });
+
+  it("POST /workspace/create creates workspace and owner membership in a transaction", async () => {
+    dbMocks.workspaceFirst.mockResolvedValue(null);
+    dbMocks.txWorkspaceCreate.mockResolvedValue({
+      id: 99,
+      name: "Bioinformatics",
+      ownerId: 10,
+    });
+    dbMocks.txWorkspaceMemberCreate.mockResolvedValue({ id: 1 });
+
+    const res = await request(app)
+      .post("/workspace/create")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        name: "Bioinformatics",
+        description: "Protein-ligand graph neural network papers",
+        domain: "bioinformatics",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      message: "ok",
+      data: { id: 99, name: "Bioinformatics", ownerId: 10 },
+    });
+    expect(dbMocks.txWorkspaceMemberCreate).toHaveBeenCalledWith({
+      userId: 10,
+      role: "owner",
+      workSpaceId: 99,
+    });
+  });
+});
