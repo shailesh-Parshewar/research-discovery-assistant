@@ -1,7 +1,8 @@
 import * as cheerio from "cheerio";
 import { extractText } from "unpdf";
 
-const EXTRACT_TIMEOUT_MS = 45_000;
+const EXTRACT_TIMEOUT_MS = 120_000;
+const HTML_PROBE_TIMEOUT_MS = 15_000;
 const MAX_PAPER_CHARS = 40_000;
 
 export type ExtractedPaperContentType = "pdf" | "html" | "text";
@@ -86,20 +87,26 @@ function isPdfResponse(
   );
 }
 
-export async function extractPaperFromUrl(
-  url: string
-): Promise<ExtractedPaper> {
-  let parsed: URL;
+export function getPreferredHtmlUrl(url: string): string | null {
   try {
-    parsed = new URL(url);
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "arxiv.org" || host === "export.arxiv.org") {
+      const match = parsed.pathname.match(/^\/(?:pdf|abs)\/(.+?)(?:\.pdf)?$/i);
+      if (match?.[1]) {
+        return `https://arxiv.org/html/${match[1]}`;
+      }
+    }
   } catch {
-    throw new Error(`Invalid paper URL: ${url}`);
+    return null;
   }
+  return null;
+}
 
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error(`Unsupported URL protocol: ${parsed.protocol}`);
-  }
-
+async function fetchAndExtractSingleUrl(
+  parsed: URL,
+  timeoutMs: number
+): Promise<ExtractedPaper> {
   const response = await fetch(parsed.toString(), {
     headers: {
       "User-Agent":
@@ -107,7 +114,7 @@ export async function extractPaperFromUrl(
       Accept: "application/pdf, text/html, text/plain;q=0.9, */*;q=0.8",
     },
     redirect: "follow",
-    signal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) {
@@ -154,4 +161,37 @@ export async function extractPaperFromUrl(
     throw new Error("Response contained no extractable text");
   }
   return { url: parsed.toString(), contentType: "text", text, truncated };
+}
+
+export async function extractPaperFromUrl(
+  url: string
+): Promise<ExtractedPaper> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`Invalid paper URL: ${url}`);
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Unsupported URL protocol: ${parsed.protocol}`);
+  }
+
+  const preferredHtmlUrl = getPreferredHtmlUrl(parsed.toString());
+  if (preferredHtmlUrl && preferredHtmlUrl !== parsed.toString()) {
+    try {
+      const htmlParsed = new URL(preferredHtmlUrl);
+      const htmlPaper = await fetchAndExtractSingleUrl(
+        htmlParsed,
+        HTML_PROBE_TIMEOUT_MS
+      );
+      if (htmlPaper.contentType === "html" && htmlPaper.text.length > 0) {
+        return htmlPaper;
+      }
+    } catch {
+      // Fall back to the original URL (e.g., PDF) if HTML version is unavailable
+    }
+  }
+
+  return await fetchAndExtractSingleUrl(parsed, EXTRACT_TIMEOUT_MS);
 }

@@ -11,6 +11,7 @@ vi.mock("unpdf", () => ({
 import {
   extractPaperFromUrl,
   extractTextFromHtml,
+  getPreferredHtmlUrl,
 } from "../../src/services/paperExtractor";
 
 describe("paperExtractor", () => {
@@ -67,22 +68,39 @@ describe("paperExtractor", () => {
     expect(extracted.truncated).toBe(false);
   });
 
-  it("fetches and parses a PDF paper from URL using unpdf", async () => {
+  it("prefers HTML over arXiv PDF when HTML version is available, falling back to PDF on 404", async () => {
+    expect(getPreferredHtmlUrl("https://arxiv.org/pdf/1706.03762.pdf")).toBe(
+      "https://arxiv.org/html/1706.03762"
+    );
+
+    const html =
+      "<html><head><title>Transformer HTML</title></head><body><article>Full HTML paper.</article></body></html>";
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(html, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const htmlFirst = await extractPaperFromUrl("https://arxiv.org/pdf/2401.00001");
+    expect(htmlFirst.contentType).toBe("html");
+    expect(htmlFirst.url).toBe("https://arxiv.org/html/2401.00001");
+
     unpdfMocks.extractText.mockResolvedValue({
       totalPages: 2,
       text: "Abstract\nThis paper introduces a sparse attention mechanism.",
     });
 
     const pdfBytes = new TextEncoder().encode("%PDF-1.7 mock content");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
+      .mockResolvedValueOnce(
         new Response(pdfBytes, {
           status: 200,
           headers: { "content-type": "application/pdf" },
         })
-      )
-    );
+      );
 
     const extracted = await extractPaperFromUrl("https://arxiv.org/pdf/1706.03762");
     expect(extracted.contentType).toBe("pdf");
