@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  comparePapersSchema,
   createWorkspaceSchema,
   searchPapersSchema,
   signInSchema,
@@ -99,6 +100,27 @@ describe("searchPapersSchema", () => {
         query: "llm",
         fromYear: 2025,
         toYear: 2020,
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe("comparePapersSchema", () => {
+  it("validates http/https URLs and optional focus", () => {
+    const valid = comparePapersSchema.safeParse({
+      paperAUrl: "  https://arxiv.org/pdf/1706.03762  ",
+      paperBUrl: "https://arxiv.org/html/1810.04805",
+      focus: "Compare attention mechanisms",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.paperAUrl).toBe("https://arxiv.org/pdf/1706.03762");
+    }
+
+    expect(
+      comparePapersSchema.safeParse({
+        paperAUrl: "ftp://example.com/a.pdf",
+        paperBUrl: "https://example.com/b.pdf",
       }).success
     ).toBe(false);
   });

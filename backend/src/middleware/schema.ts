@@ -59,6 +59,22 @@ export const searchPapersSchema = z
   );
 
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url("Valid paper URL is required")
+  .refine(
+    (value) => value.startsWith("http://") || value.startsWith("https://"),
+    { message: "URL must use http or https" }
+  );
+
+export const comparePapersSchema = z.object({
+  paperAUrl: httpUrlSchema,
+  paperBUrl: httpUrlSchema,
+  focus: z.string().trim().max(500).optional(),
+});
+
+export type ComparePapersInput = z.infer<typeof comparePapersSchema>;
 export type SearchPapersInput = z.infer<typeof searchPapersSchema>;
 export type createWorkspaceSchemaType = z.infer<typeof createWorkspaceSchema> 
 export type SignUpInput = z.infer<typeof signUpSchema>;
