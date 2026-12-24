@@ -23,8 +23,10 @@ export const NavigationBar = async () => {
     <Container
       as="aside"
       w={"xs"}
+      flexShrink={0}
       bg={"bg.sidebar"}
-      minH="svh"
+      h={"full"}
+      maxH={"dvh"}
       overflowY={"auto"}
       overflowX={"hidden"}
       display={"flex"}

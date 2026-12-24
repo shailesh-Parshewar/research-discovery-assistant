@@ -7,25 +7,26 @@ import { Breadcrumbs, SearchPapers } from "./(components)/components";
 const HomeLayout = ({ children }: { children: ReactNode }) => {
   return (
     <Box
-      h={"full"}
-      maxH={"full"}
-      overflowY={"scroll"}
-      overflowX={"hidden"}
+      h={"dvh"}
+      maxH={"dvh"}
+      overflow={"hidden"}
       w={"full"}
       display={"flex"}
     >
       <NavigationBar />
       <ScrollArea.Root
         flexDir={"column"}
-        flexGrow={1}
-        overflowY="auto"
-        overflowX="wrap"
+        flex={1}
+        minW={0}
+        minH={0}
+        h={"full"}
+        maxH={"full"}
       >
-        <ScrollArea.Viewport>
+        <ScrollArea.Viewport h={"full"}>
           <ScrollArea.Content
             display={"flex"}
             flexDirection="column"
-            minH={"svh"}
+            minH={"full"}
           >
             <Flex
               w={"full"}
