@@ -11,6 +11,7 @@ app.use(cookieParser());
 
 app.use("/auth", authRouter);
 app.use("/workspace", workspaceRouter);
+app.use("/workspaces", workspaceRouter);
 app.use("/search", searchRouter);
 
 export default app;

@@ -85,27 +85,29 @@ describe("/workspace endpoints", () => {
     expect(res.body.data).toHaveLength(1);
   });
 
-  it("POST /workspace/create validates input and rejects duplicate workspace names", async () => {
+  it("POST /workspaces/create validates input and rejects duplicate workspace names", async () => {
     const invalid = await request(app)
-      .post("/workspace/create")
+      .post("/workspaces/create")
       .set("Cookie", [signTestCookie()])
-      .send({ name: "Lab", description: "short", domain: "ai" });
+      .send({ name: "   ", description: "", researchDomain: "", visibility: "private", inviteEmails: [] });
     expect(invalid.status).toBe(400);
 
     dbMocks.workspaceFirst.mockResolvedValue({ id: 9, name: "NLP Lab" });
     const dup = await request(app)
-      .post("/workspace/create")
+      .post("/workspaces/create")
       .set("Cookie", [signTestCookie()])
       .send({
         name: "NLP Lab",
         description: "Workspace for transformer research",
-        domain: "ai",
+        researchDomain: "ai",
+        visibility: "private",
+        inviteEmails: [],
       });
     expect(dup.status).toBe(400);
     expect(dup.body.error).toContain("already created a workspace");
   });
 
-  it("POST /workspace/create creates workspace and owner membership in a transaction", async () => {
+  it("POST /workspaces/create creates workspace and owner membership in a transaction", async () => {
     dbMocks.workspaceFirst.mockResolvedValue(null);
     dbMocks.txWorkspaceCreate.mockResolvedValue({
       id: 99,
@@ -115,12 +117,14 @@ describe("/workspace endpoints", () => {
     dbMocks.txWorkspaceMemberCreate.mockResolvedValue({ id: 1 });
 
     const res = await request(app)
-      .post("/workspace/create")
+      .post("/workspaces/create")
       .set("Cookie", [signTestCookie()])
       .send({
         name: "Bioinformatics",
-        description: "Protein-ligand graph neural network papers",
-        domain: "bioinformatics",
+        description: "",
+        researchDomain: "bioinformatics",
+        visibility: "shared",
+        inviteEmails: ["colleague@college.edu"],
       });
 
     expect(res.status).toBe(200);
