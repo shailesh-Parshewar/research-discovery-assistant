@@ -29,22 +29,37 @@ describe("auth and workspace schemas", () => {
     ).toBe(false);
   });
 
-  it("validates createWorkspaceSchema description length", () => {
+  it("validates createWorkspaceSchema matching frontend form", () => {
     expect(
       createWorkspaceSchema.safeParse({
-        name: "Lab",
-        description: "too short",
-        domain: "ml",
+        name: "   ",
+        description: "",
+        researchDomain: "",
+        visibility: "private",
+        inviteEmails: [],
       }).success
     ).toBe(false);
 
     expect(
       createWorkspaceSchema.safeParse({
         name: "Lab",
-        description: "A workspace for protein folding papers",
-        domain: "bioinformatics",
+        inviteEmails: ["not-an-email"],
       }).success
-    ).toBe(true);
+    ).toBe(false);
+
+    const valid = createWorkspaceSchema.safeParse({
+      name: "  AI Ethics Research Group  ",
+      description: "",
+      researchDomain: "Responsible AI",
+      visibility: "shared",
+      inviteEmails: ["  Alice@University.edu "],
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.name).toBe("AI Ethics Research Group");
+      expect(valid.data.visibility).toBe("shared");
+      expect(valid.data.inviteEmails).toEqual(["alice@university.edu"]);
+    }
   });
 });
 

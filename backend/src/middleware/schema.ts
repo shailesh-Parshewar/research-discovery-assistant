@@ -20,11 +20,26 @@ export const signInSchema = z.object({
 });
 
 export const createWorkspaceSchema = z.object({
-    name: z.string().min(1),
-    description : z.string().min(10),
-    domain: z.string(),
-    emailsToInvite : z.email().array().optional()
-})
+  name: z
+    .string()
+    .trim()
+    .min(1, "Workspace name is required")
+    .max(100, "Workspace name cannot exceed 100 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Workspace description cannot exceed 1000 characters")
+    .optional()
+    .default(""),
+  researchDomain: z
+    .string()
+    .trim()
+    .max(150, "Research domain cannot exceed 150 characters")
+    .optional()
+    .default(""),
+  visibility: z.enum(["private", "shared"]).optional().default("private"),
+  inviteEmails: z.array(emailSchema).optional().default([]),
+});
 
 export const searchPapersSchema = z
   .object({
