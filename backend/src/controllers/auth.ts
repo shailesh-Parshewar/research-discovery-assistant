@@ -1,11 +1,9 @@
-import type {
-  ValidatedRequestHandler,
-  signInSchema,
-  signUpSchema,
-} from "../middleware/auth";
+
 import { db } from "../prisma/db";
 import bcrypt from "bcrypt"
 import { signAuthToken } from "../utils/jwt";
+import type { signInSchema, signUpSchema } from "../middleware/schema";
+import type { ValidatedRequestHandler } from "../middleware/validateBodySchema";
 
 const SALT_ROUNDS = 4
 

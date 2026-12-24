@@ -201,6 +201,11 @@ export function SearchDiscoveryView() {
             borderWidth="1px"
             borderStyle="solid"
             borderColor="border"
+            position={{ base: "static", lg: "sticky" }}
+            top={{ lg: "50vh" }}
+            transform={{ lg: "translateY(-50%)" }}
+            maxH={{ lg: "calc(100dvh - 100px)" }}
+            overflowY={{ lg: "auto" }}
           >
             <Stack gap={5}>
               <Flex
