@@ -20,6 +20,91 @@ export type RecentWorkspace = {
   updatedAt: string;
 };
 
+export type WorkspaceRecord = {
+  id: number;
+  name: string;
+  description?: string | null;
+  researchDomain?: string | null;
+  visibility?: "private" | "shared" | string;
+  ownerId: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UserWorkspaceMembership = {
+  role: string;
+  workSpace: WorkspaceRecord;
+};
+
+/**
+ * Fetches all workspaces associated with the authenticated user from
+ * `GET /workspaces` (proxied via `/api/workspaces` for client requests).
+ */
+export async function getUserWorkspaces(): Promise<UserWorkspaceMembership[]> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${backendUrl}/workspaces`, {
+      headers: {
+        cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const payload = (await res.json()) as {
+      message?: string;
+      data?: UserWorkspaceMembership[];
+    };
+    return Array.isArray(payload.data) ? payload.data : [];
+  } catch (error) {
+    console.log("dev-error (getUserWorkspaces):", error);
+    return [];
+  }
+}
+
+export type WorkspaceInvitationItem = {
+  id: number;
+  workspaceName: string;
+  invitedByName: string;
+  memberCount?: number;
+  role: string;
+  status: "pending" | "accepted" | "declined" | "expired";
+};
+
+/**
+ * Fetches pending workspace invitations for the authenticated user from
+ * `GET /workspaces/invitations` (proxied via `/api/workspaces/invitations`).
+ */
+export async function getWorkspaceInvitations(): Promise<
+  WorkspaceInvitationItem[]
+> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${backendUrl}/workspaces/invitations`, {
+      headers: {
+        cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const payload = (await res.json()) as {
+      message?: string;
+      data?: WorkspaceInvitationItem[];
+    };
+    return Array.isArray(payload.data) ? payload.data : [];
+  } catch (error) {
+    console.log("dev-error (getWorkspaceInvitations):", error);
+    return [];
+  }
+}
+
 /**
  * Fetches the authenticated user's recent workspaces from the backend
  * (proxied via `/api/workspaces/recent` for client requests, or directly
