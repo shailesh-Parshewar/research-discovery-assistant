@@ -1,5 +1,5 @@
-import { Box, Flex,ScrollArea } from "@chakra-ui/react";
-import { ReactNode } from "react";
+import { Box, Flex, ScrollArea } from "@chakra-ui/react";
+import { ReactNode, Suspense } from "react";
 import { NavigationBar } from "./aside";
 import { Breadcrumbs, SearchPapers } from "./(components)/components";
 import { NotificationsPanel } from "./(components)/notifications-panel";
@@ -14,7 +14,9 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
       w={"full"}
       display={"flex"}
     >
-      <NavigationBar />
+      <Suspense fallback={<Box w={"xs"} flexShrink={0} bg={"bg.sidebar"} h={"full"} />}>
+        <NavigationBar />
+      </Suspense>
       <ScrollArea.Root
         flexDir={"column"}
         flex={1}
@@ -39,8 +41,12 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
               px={8}
               py={2.5}
             >
-              <SearchPapers />
-              <NotificationsPanel />
+              <Suspense fallback={<Box w={{ base: "full", md: "md" }} h={10} />}>
+                <SearchPapers />
+              </Suspense>
+              <Suspense fallback={<Box boxSize={8} />}>
+                <NotificationsPanel />
+              </Suspense>
             </Flex>
             <Box flexGrow={1}  bg={"bg.muted"}>
               <Breadcrumbs />
