@@ -1,5 +1,7 @@
 "use client";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 import { ColorModeProvider, type ColorModeProviderProps } from "./color-mode";
 
 import {
@@ -580,9 +582,24 @@ const config = defineConfig({
 export const appThemeSystem = createSystem(defaultConfig, config);
 
 export function Provider(props: ColorModeProviderProps) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 5 * 60 * 1000,
+            refetchOnWindowFocus: false,
+            retry: 1,
+          },
+        },
+      })
+  );
+
   return (
-    <ChakraProvider value={appThemeSystem}>
-      <ColorModeProvider {...props} />
-    </ChakraProvider>
+    <QueryClientProvider client={queryClient}>
+      <ChakraProvider value={appThemeSystem}>
+        <ColorModeProvider {...props} />
+      </ChakraProvider>
+    </QueryClientProvider>
   );
 }
