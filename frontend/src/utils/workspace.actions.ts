@@ -1,0 +1,52 @@
+import { cookies } from "next/headers";
+import type { ApiResponse } from "./auth.actions";
+
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:5000";
+
+export type WorkspaceMemberPreview = {
+  id?: number;
+  username: string;
+  name?: string;
+};
+
+export type RecentWorkspace = {
+  id: number;
+  name: string;
+  description?: string | null;
+  role: string;
+  owner: WorkspaceMemberPreview;
+  memberCount: number;
+  members?: WorkspaceMemberPreview[];
+  updatedAt: string;
+};
+
+/**
+ * Fetches the authenticated user's recent workspaces from the backend
+ * (proxied via `/api/workspaces/recent` for client requests, or directly
+ * against `BACKEND_URL` from Server Components).
+ */
+export async function getRecentWorkspaces(): Promise<RecentWorkspace[]> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${backendUrl}/workspaces/recent`, {
+      headers: {
+        cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const payload = (await res.json()) as ApiResponse<RecentWorkspace[]>;
+    if (!payload.ok || !payload.data) {
+      return [];
+    }
+
+    return payload.data;
+  } catch (error) {
+    console.log("dev-error (getRecentWorkspaces):", error);
+    return [];
+  }
+}

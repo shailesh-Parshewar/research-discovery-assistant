@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/utils/auth.actions";
+import { getRecentWorkspaces, type RecentWorkspace } from "@/utils/workspace.actions";
 import {
   Badge,
   Box,
@@ -22,15 +23,65 @@ import {
   LuFolder,
   LuGitCompareArrows,
   LuSearch,
+  LuUsers,
 } from "react-icons/lu";
 
 export const instant = false;
 
 const statCards = [
-  { label: "Saved Papers", value: "03", hint: "In your personal library", icon: LuBookOpen, href: "/my-collections" },
-  { label: "My Collections", value: "03", hint: "Your ideas, organized", icon: LuFolder, href: "/my-collections" },
-  { label: "Papers Compared", value: "06", hint: "Across sample comparisons", icon: LuGitCompareArrows, href: "/paper-comparison" },
-  { label: "Recently Viewed", value: "03", hint: "In your reading history", icon: LuClock, href: "/search" },
+  { label: "Saved Papers", value: "03", hint: "In your personal library", icon: LuBookOpen, href: "/my-collections", highlighted: true },
+  { label: "My Collections", value: "03", hint: "Your ideas, organized", icon: LuFolder, href: "/my-collections", highlighted: false },
+  { label: "Papers Compared", value: "06", hint: "Across sample comparisons", icon: LuGitCompareArrows, href: "/paper-comparison", highlighted: false },
+  { label: "Recently Viewed", value: "03", hint: "In your reading history", icon: LuClock, href: "/search", highlighted: false },
+];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function formatWorkspaceDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function getRoleBadgeProps(role: string) {
+  const normalized = role.toLowerCase();
+  if (normalized === "owner") {
+    return {
+      bg: "accent.subtle",
+      color: "accent",
+      borderWidth: "1px",
+      borderColor: "accent.muted",
+    };
+  }
+  if (normalized === "editor" || normalized === "researcher") {
+    return {
+      bg: "info.subtle",
+      color: "info",
+      borderWidth: "1px",
+      borderColor: "border",
+    };
+  }
+  return {
+    bg: "bg.subtle",
+    color: "fg.muted",
+    borderWidth: "1px",
+    borderColor: "border",
+  };
+}
+
+const avatarPalette = [
+  { bg: "warning.subtle", color: "warning" },
+  { bg: "accent.subtle", color: "accent" },
+  { bg: "info.subtle", color: "info" },
 ];
 
 const quickActions = [
@@ -40,7 +91,10 @@ const quickActions = [
 ];
 
 const page = async () => {
-  const user = await getCurrentUser();
+  const [user, recentWorkspaces] = await Promise.all([
+    getCurrentUser(),
+    getRecentWorkspaces(),
+  ]);
   if (!user) redirect("/sign-in");
 
   return (
@@ -69,13 +123,28 @@ const page = async () => {
               <Link key={stat.label} href={stat.href}>
                 <Box
                   layerStyle="surface"
+                  h="full"
                   p={5}
-                  _hover={{ borderColor: "accent" }}
-                  transition="border-color 150ms ease"
+                  borderWidth="1px"
+                  borderStyle="solid"
+                  borderColor="border"
+                  _hover={{ borderColor: "border.hover", boxShadow: "elevated" }}
+                  transition="border-color 150ms ease, box-shadow 150ms ease"
                 >
-                  <Flex justify="space-between" align="center" mb={3} color="fg.muted">
-                    <Icon size={18} />
-                    <LuArrowRight size={14} />
+                  <Flex justify="space-between" align="center" mb={4}>
+                    <Flex
+                      boxSize={9}
+                      borderRadius="control"
+                      align="center"
+                      justify="center"
+                      bg={stat.highlighted ? "accent.subtle" : "bg.subtle"}
+                      color={stat.highlighted ? "accent" : "fg.muted"}
+                    >
+                      <Icon size={18} />
+                    </Flex>
+                    <Box color="fg.subtle">
+                      <LuArrowRight size={14} />
+                    </Box>
                   </Flex>
                   <Text fontSize="2xl" fontWeight="bold" color="fg.default">
                     {stat.value}
@@ -258,6 +327,215 @@ const page = async () => {
           </GridItem>
         </Grid>
 
+        {/* Recent Workspaces */}
+        <Box>
+          <Flex
+            justify="space-between"
+            align={{ base: "start", sm: "center" }}
+            direction={{ base: "column", sm: "row" }}
+            gap={3}
+            mb={4}
+          >
+            <Box>
+              <Heading size="lg" color="fg.default">
+                Recent Workspaces
+              </Heading>
+              <Text fontSize="sm" color="fg.muted">
+                Return to your latest collaborative research.
+              </Text>
+            </Box>
+            <Link href="/shared-workspaces">
+              <Button size="sm" variant="outline">
+                View All Workspaces <LuArrowRight />
+              </Button>
+            </Link>
+          </Flex>
+
+          {recentWorkspaces.length > 0 ? (
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} gap={4}>
+              {recentWorkspaces.map((ws: RecentWorkspace) => {
+                const ownerDisplay = ws.owner.name || ws.owner.username;
+                const roleLabel =
+                  ws.role.charAt(0).toUpperCase() + ws.role.slice(1).toLowerCase();
+                const previewMembers = (ws.members && ws.members.length > 0
+                  ? ws.members
+                  : [ws.owner]
+                ).slice(0, 3);
+
+                return (
+                  <Flex
+                    key={ws.id}
+                    layerStyle="surface"
+                    p={5}
+                    direction="column"
+                    justify="space-between"
+                    gap={4}
+                    borderWidth="1px"
+                    borderStyle="solid"
+                    borderColor="border"
+                    _hover={{ borderColor: "border.hover", boxShadow: "elevated" }}
+                    transition="border-color 150ms ease, box-shadow 150ms ease"
+                  >
+                    <Stack gap={3}>
+                      <Flex justify="space-between" align="center">
+                        <Flex
+                          boxSize={10}
+                          borderRadius="control"
+                          align="center"
+                          justify="center"
+                          bg="accent.subtle"
+                          color="accent"
+                        >
+                          <LuUsers size={18} />
+                        </Flex>
+                        <Badge
+                          px={2.5}
+                          py={0.5}
+                          borderRadius="control"
+                          fontSize="xs"
+                          fontWeight="semibold"
+                          {...getRoleBadgeProps(ws.role)}
+                        >
+                          {roleLabel}
+                        </Badge>
+                      </Flex>
+
+                      <Box>
+                        <Heading size="md" color="fg.default" lineClamp={2}>
+                          {ws.name}
+                        </Heading>
+                        {ws.description ? (
+                          <Text fontSize="sm" color="fg.muted" mt={1.5} lineClamp={3}>
+                            {ws.description}
+                          </Text>
+                        ) : null}
+                      </Box>
+                    </Stack>
+
+                    <Stack gap={3} borderTopWidth="1px" borderColor="border.subtle" pt={3}>
+                      <Flex justify="space-between" align="start" gap={2}>
+                        <Box>
+                          <Text fontSize="xs" color="fg.subtle">
+                            Owner
+                          </Text>
+                          <HStack gap={1.5} mt={1}>
+                            <Flex
+                              boxSize={5}
+                              borderRadius="full"
+                              align="center"
+                              justify="center"
+                              bg="warning.subtle"
+                              color="warning"
+                              fontSize="2xs"
+                              fontWeight="semibold"
+                              flexShrink={0}
+                            >
+                              {getInitials(ownerDisplay)}
+                            </Flex>
+                            <Text fontSize="xs" fontWeight="medium" color="fg.default" lineClamp={1}>
+                              {ownerDisplay}
+                            </Text>
+                          </HStack>
+                        </Box>
+
+                        <Box textAlign="right">
+                          <Text fontSize="xs" color="fg.subtle">
+                            Team
+                          </Text>
+                          <Text fontSize="xs" fontWeight="medium" color="fg.default" mt={1}>
+                            {ws.memberCount} {ws.memberCount === 1 ? "member" : "members"}
+                          </Text>
+                        </Box>
+                      </Flex>
+
+                      <Flex justify="space-between" align="center" gap={2}>
+                        <Flex align="center">
+                          {previewMembers.map((member, idx) => {
+                            const palette = avatarPalette[idx % avatarPalette.length];
+                            const memberName = member.name || member.username;
+                            return (
+                              <Flex
+                                key={`${ws.id}-member-${member.id ?? idx}`}
+                                boxSize={6}
+                                borderRadius="full"
+                                align="center"
+                                justify="center"
+                                bg={palette.bg}
+                                color={palette.color}
+                                fontSize="2xs"
+                                fontWeight="semibold"
+                                borderWidth="2px"
+                                borderColor="bg.panel"
+                                ml={idx === 0 ? 0 : -1.5}
+                              >
+                                {getInitials(memberName)}
+                              </Flex>
+                            );
+                          })}
+                        </Flex>
+
+                        <Box textAlign="right">
+                          <Text fontSize="xs" color="fg.subtle">
+                            Last activity
+                          </Text>
+                          <Text fontSize="xs" color="fg.muted">
+                            {formatWorkspaceDate(ws.updatedAt)}
+                          </Text>
+                        </Box>
+                      </Flex>
+
+                      <Link href={`/shared-workspaces/${ws.id}`}>
+                        <Button w="full" variant="solid" size="md">
+                          Open Workspace
+                        </Button>
+                      </Link>
+                    </Stack>
+                  </Flex>
+                );
+              })}
+            </SimpleGrid>
+          ) : (
+            <Flex
+              layerStyle="surface"
+              p={6}
+              align="center"
+              justify="space-between"
+              direction={{ base: "column", sm: "row" }}
+              gap={4}
+              borderWidth="1px"
+              borderStyle="solid"
+              borderColor="border"
+            >
+              <HStack gap={4}>
+                <Flex
+                  boxSize={10}
+                  borderRadius="control"
+                  align="center"
+                  justify="center"
+                  bg="accent.subtle"
+                  color="accent"
+                  flexShrink={0}
+                >
+                  <LuUsers size={18} />
+                </Flex>
+                <Box>
+                  <Text fontSize="sm" fontWeight="semibold" color="fg.default">
+                    No recent workspaces yet
+                  </Text>
+                  <Text fontSize="xs" color="fg.muted">
+                    Workspaces you create or join will appear here once available.
+                  </Text>
+                </Box>
+              </HStack>
+              <Link href="/create-workspace">
+                <Button size="sm" variant="solid">
+                  Create Workspace
+                </Button>
+              </Link>
+            </Flex>
+          )}
+        </Box>
+
         {/* Quick Actions */}
         <Box>
           <Heading size="sm" color="fg.default" mb={3}>
@@ -273,8 +551,11 @@ const page = async () => {
                     p={4}
                     align="center"
                     justify="space-between"
-                    _hover={{ borderColor: "accent" }}
-                    transition="border-color 150ms ease"
+                    borderWidth="1px"
+                    borderStyle="solid"
+                    borderColor="border"
+                    _hover={{ borderColor: "border.hover", boxShadow: "elevated" }}
+                    transition="border-color 150ms ease, box-shadow 150ms ease"
                   >
                     <HStack gap={3}>
                       <Icon size={18} />

@@ -209,6 +209,18 @@ const config = defineConfig({
               _dark: "{colors.slate.800}",
             },
           },
+          emphasized: {
+            value: {
+              base: "{colors.slate.300}",
+              _dark: "{colors.slate.600}",
+            },
+          },
+          hover: {
+            value: {
+              base: "{colors.accent.500}",
+              _dark: "{colors.accent.400}",
+            },
+          },
         },
 
         primary: {
@@ -219,9 +231,23 @@ const config = defineConfig({
         },
 
         accent: {
-          value: {
-            base: "{colors.accent.600}",
-            _dark: "{colors.accent.400}",
+          DEFAULT: {
+            value: {
+              base: "{colors.accent.600}",
+              _dark: "{colors.accent.400}",
+            },
+          },
+          subtle: {
+            value: {
+              base: "{colors.accent.50}",
+              _dark: "rgba(104, 158, 126, 0.16)",
+            },
+          },
+          muted: {
+            value: {
+              base: "{colors.accent.100}",
+              _dark: "rgba(104, 158, 126, 0.24)",
+            },
           },
         },
 
@@ -233,9 +259,17 @@ const config = defineConfig({
         },
 
         warning: {
-          value: {
-            base: "{colors.warning.500}",
-            _dark: "#E7B66E",
+          DEFAULT: {
+            value: {
+              base: "{colors.warning.500}",
+              _dark: "#E7B66E",
+            },
+          },
+          subtle: {
+            value: {
+              base: "{colors.warning.50}",
+              _dark: "rgba(183, 121, 54, 0.16)",
+            },
           },
         },
 
@@ -247,9 +281,17 @@ const config = defineConfig({
         },
 
         info: {
-          value: {
-            base: "{colors.info.500}",
-            _dark: "#8BB9D8",
+          DEFAULT: {
+            value: {
+              base: "{colors.info.500}",
+              _dark: "#8BB9D8",
+            },
+          },
+          subtle: {
+            value: {
+              base: "{colors.info.50}",
+              _dark: "rgba(71, 123, 159, 0.16)",
+            },
           },
         },
       },
@@ -503,7 +545,8 @@ const config = defineConfig({
     layerStyles: {
       surface: {
         bg: "bg.panel",
-        border: "1px solid",
+        borderWidth: "1px",
+        borderStyle: "solid",
         borderColor: "border",
         borderRadius: "card",
         boxShadow: "card",
