@@ -12,11 +12,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 import {
+  LuCirclePlus,
   LuCornerDownLeft,
-  LuLayoutDashboard,
+  LuFolder,
+  LuLayoutGrid,
   LuLogOut,
-  LuNutOff,
   LuSearch,
+  LuSlidersVertical,
+  LuUsers,
 } from "react-icons/lu";
 
 export const signOut = async () => {
@@ -39,21 +42,30 @@ export const signOut = async () => {
 export const SignOutButton = ({ isSignedIn }: { isSignedIn: boolean }) => {
   return (
     <Button
-      border={"1px solid border.emphasized"}
-      color={"fg.inverted"}
+      bg={"transparent"}
+      borderWidth={"1px"}
+      borderStyle={"solid"}
+      borderColor={"whiteAlpha.200"}
+      borderRadius={"control"}
+      color={"fg.inverse"}
       outline={"none"}
       _hover={{
-        bg: "whiteAlpha.300"
+        bg: "whiteAlpha.100",
+        borderColor: "whiteAlpha.300",
       }}
       w={"full"}
-      py={6}
+      h={11}
+      px={4}
+      gap={3}
+      fontSize={"sm"}
+      fontWeight={"medium"}
       loading={!isSignedIn}
       onClick={signOut}
       display={"flex"}
       alignItems={"center"}
       justifyContent={"start"}
     >
-      <LuLogOut /> Log out
+      <LuLogOut size={16} /> Log out
     </Button>
   );
 };
@@ -78,41 +90,65 @@ export const NavButtonGroup = () => {
   const path = usePathname();
   return (
     <Container
-      color={"fg.subtle"}
+      color={"slate.300"}
       display={"flex"}
       flexDirection={"column"}
-      gap={4}
+      gap={1.5}
       px={0}
+      mt={2}
     >
       <NavButton
         title="Dashboard"
         href="/dashboard"
-        icon={<LuLayoutDashboard />}
+        icon={<LuLayoutGrid size={18} />}
         active={path.includes("/dashboard")}
       />
       <NavButton
         title="Search & Discovery"
         href="/search"
-        icon={<LuSearch />}
+        icon={<LuSearch size={18} />}
         active={path.includes("/search")}
       />
       <NavButton
-        title="Paper comparison"
+        title="Paper Comparison"
         href="/paper-comparison"
-        icon={<LuNutOff />}
+        icon={<LuSlidersVertical size={18} />}
         active={path.includes("/paper-comparison")}
       />
       <NavButton
         title="My Collections"
         href="/my-collections"
-        icon={<LuNutOff />}
+        icon={<LuFolder size={18} />}
         active={path.includes("/my-collections")}
+        badge={
+          <Box
+            px={2}
+            py={0.5}
+            borderRadius={"control"}
+            bg={"whiteAlpha.150"}
+            color={"slate.300"}
+            fontSize={"xs"}
+            fontWeight={"medium"}
+            lineHeight={"short"}
+          >
+            3
+          </Box>
+        }
       />
       <NavButton
         title="Shared Workspaces"
         href="/shared-workspaces"
-        icon={<LuNutOff />}
+        icon={<LuUsers size={18} />}
         active={path.includes("/shared-workspaces")}
+        badge={
+          <Box boxSize={1.5} borderRadius={"full"} bg={"#82C99C"} />
+        }
+      />
+      <NavButton
+        title="Create Workspace"
+        href="/create-workspace"
+        icon={<LuCirclePlus size={18} />}
+        active={path.includes("/create-workspace")}
       />
     </Container>
   );
@@ -123,30 +159,52 @@ export const NavButton = ({
   href,
   icon,
   active = false,
+  badge,
 }: {
   title: string;
   href: string;
   active?: boolean;
   icon: ReactNode;
+  badge?: ReactNode;
 }) => {
   return (
     <Link href={href}>
       <Box
-        p={4}
-        borderRadius={8}
+        position={"relative"}
+        px={4}
+        py={3}
+        borderRadius={"control"}
         _hover={{
-          bg: "#253249",
-          color: "fg.inverted",
+          bg: active ? "whiteAlpha.200" : "whiteAlpha.100",
+          color: "fg.inverse",
         }}
-        color={active ? "fg.inverted" : ""}
-        bg={active ? "whiteAlpha.200" : "transparent"}
-        boxShadow={active ? "-3px 0px lightgreen" : ""}
+        color={active ? "fg.inverse" : "slate.300"}
+        bg={active ? "whiteAlpha.150" : "transparent"}
         display={"flex"}
-        gap={4}
+        justifyContent={"space-between"}
         alignItems={"center"}
+        transition={"background 150ms ease, color 150ms ease"}
       >
-        {icon}
-        <Text fontSize={"lgx"}>{title}</Text>
+        {active ? (
+          <Box
+            position={"absolute"}
+            left={0}
+            top={1.5}
+            bottom={1.5}
+            w={"3px"}
+            borderRadius={"full"}
+            bg={"#82C99C"}
+          />
+        ) : null}
+        <Box display={"flex"} gap={3.5} alignItems={"center"}>
+          <Box color={active ? "#82C99C" : "slate.400"} display={"flex"}>
+            {icon}
+          </Box>
+          <Text fontSize={"sm"} fontWeight={active ? "semibold" : "medium"}>
+            {title}
+          </Text>
+        </Box>
+        {badge ? <Box display={"flex"} alignItems={"center"}>{badge}</Box> : null}
       </Box>
     </Link>
   );
