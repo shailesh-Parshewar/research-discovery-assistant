@@ -3,10 +3,13 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
+  userFirst: vi.fn(),
   workspaceFirst: vi.fn(),
   workspaceMemberAll: vi.fn(),
   txWorkspaceCreate: vi.fn(),
   txWorkspaceMemberCreate: vi.fn(),
+  txWorkspaceInviteCreate: vi.fn(),
+  txNotificationCreate: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -14,7 +17,7 @@ vi.mock("../../src/prisma/db", () => ({
     orm: {
       public: {
         User: {
-          whereUnique: () => ({ first: vi.fn() }),
+          whereUnique: () => ({ first: dbMocks.userFirst }),
           create: vi.fn(),
         },
         Workspace: {
@@ -36,8 +39,11 @@ vi.mock("../../src/prisma/db", () => ({
       cb: (tx: {
         orm: {
           public: {
+            User: { whereUnique: () => { first: typeof dbMocks.userFirst } };
             Workspace: { create: typeof dbMocks.txWorkspaceCreate };
             WorkspaceMember: { create: typeof dbMocks.txWorkspaceMemberCreate };
+            WorkspaceInvite: { create: typeof dbMocks.txWorkspaceInviteCreate };
+            Notification: { create: typeof dbMocks.txNotificationCreate };
           };
         };
       }) => Promise<unknown>
@@ -45,8 +51,11 @@ vi.mock("../../src/prisma/db", () => ({
       await cb({
         orm: {
           public: {
+            User: { whereUnique: () => ({ first: dbMocks.userFirst }) },
             Workspace: { create: dbMocks.txWorkspaceCreate },
             WorkspaceMember: { create: dbMocks.txWorkspaceMemberCreate },
+            WorkspaceInvite: { create: dbMocks.txWorkspaceInviteCreate },
+            Notification: { create: dbMocks.txNotificationCreate },
           },
         },
       }),
@@ -107,7 +116,7 @@ describe("/workspace endpoints", () => {
     expect(dup.body.error).toContain("already created a workspace");
   });
 
-  it("POST /workspaces/create creates workspace and owner membership in a transaction", async () => {
+  it("POST /workspaces/create creates workspace, owner membership, invites, and notifications in a transaction", async () => {
     dbMocks.workspaceFirst.mockResolvedValue(null);
     dbMocks.txWorkspaceCreate.mockResolvedValue({
       id: 99,
@@ -115,6 +124,13 @@ describe("/workspace endpoints", () => {
       ownerId: 10,
     });
     dbMocks.txWorkspaceMemberCreate.mockResolvedValue({ id: 1 });
+    dbMocks.txWorkspaceInviteCreate.mockResolvedValue({ id: 1 });
+    dbMocks.userFirst.mockResolvedValue({
+      id: 22,
+      email: "colleague@college.edu",
+      username: "colleague",
+    });
+    dbMocks.txNotificationCreate.mockResolvedValue({ id: 1 });
 
     const res = await request(app)
       .post("/workspaces/create")
@@ -137,5 +153,21 @@ describe("/workspace endpoints", () => {
       role: "owner",
       workSpaceId: 99,
     });
+    expect(dbMocks.txWorkspaceInviteCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: 99,
+        invitedById: 10,
+        invitedEmail: "colleague@college.edu",
+        role: "viewer",
+        status: "pending",
+      })
+    );
+    expect(dbMocks.txNotificationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 22,
+        type: "workspace_invite",
+        status: "unread",
+      })
+    );
   });
 });

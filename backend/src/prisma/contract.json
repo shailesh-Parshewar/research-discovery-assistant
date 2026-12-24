@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "Notification": {
+      "model": "Notification",
+      "namespace": "public"
+    },
     "Paper": {
       "model": "Paper",
       "namespace": "public"
@@ -45,6 +49,61 @@
     "namespaces": {
       "public": {
         "enum": {
+          "NotificationStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Unread",
+                "value": "unread"
+              },
+              {
+                "name": "Read",
+                "value": "read"
+              }
+            ]
+          },
+          "NotificationType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "WorkspaceInvite",
+                "value": "workspace_invite"
+              },
+              {
+                "name": "WorkspaceAccepted",
+                "value": "workspace_accepted"
+              },
+              {
+                "name": "PaperAdded",
+                "value": "paper_added"
+              },
+              {
+                "name": "System",
+                "value": "system"
+              }
+            ]
+          },
+          "WorkspaceInviteStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Pending",
+                "value": "pending"
+              },
+              {
+                "name": "Accepted",
+                "value": "accepted"
+              },
+              {
+                "name": "Declined",
+                "value": "declined"
+              },
+              {
+                "name": "Expired",
+                "value": "expired"
+              }
+            ]
+          },
           "WorkspaceMemberRole": {
             "codecId": "pg/text@1",
             "members": [
@@ -61,9 +120,181 @@
                 "value": "owner"
               }
             ]
+          },
+          "WorkspaceVisibility": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Private",
+                "value": "private"
+              },
+              {
+                "name": "Shared",
+                "value": "shared"
+              }
+            ]
           }
         },
         "models": {
+          "Notification": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "link": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "message": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metadata": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "readAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "NotificationStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "title": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "NotificationType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "link": {
+                  "column": "link"
+                },
+                "message": {
+                  "column": "message"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "readAt": {
+                  "column": "readAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "title": {
+                  "column": "title"
+                },
+                "type": {
+                  "column": "type"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Notification"
+            }
+          },
           "Paper": {
             "fields": {
               "abstract": {
@@ -544,6 +775,21 @@
                   "namespace": "public"
                 }
               },
+              "notifications": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Notification",
+                  "namespace": "public"
+                }
+              },
               "searchHistories": {
                 "cardinality": "1:N",
                 "on": {
@@ -746,6 +992,13 @@
                   "kind": "scalar"
                 }
               },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -767,11 +1020,31 @@
                   "kind": "scalar"
                 }
               },
+              "researchDomain": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/date-string@1",
                   "kind": "scalar"
+                }
+              },
+              "visibility": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "WorkspaceVisibility",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               }
             },
@@ -858,6 +1131,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "description": {
+                  "column": "description"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -867,8 +1143,14 @@
                 "ownerId": {
                   "column": "ownerId"
                 },
+                "researchDomain": {
+                  "column": "researchDomain"
+                },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "visibility": {
+                  "column": "visibility"
                 }
               },
               "namespaceId": "public",
@@ -911,6 +1193,13 @@
                   "kind": "scalar"
                 }
               },
+              "invitedEmail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "isUsed": {
                 "nullable": false,
                 "type": {
@@ -929,6 +1218,36 @@
                   "entityName": "WorkspaceMemberRole",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "WorkspaceInviteStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "workspaceId": {
@@ -987,11 +1306,23 @@
                 "invitedById": {
                   "column": "invitedById"
                 },
+                "invitedEmail": {
+                  "column": "invitedEmail"
+                },
                 "isUsed": {
                   "column": "isUsed"
                 },
                 "role": {
                   "column": "role"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "token": {
+                  "column": "token"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
                 },
                 "workspaceId": {
                   "column": "workspaceId"
@@ -1220,6 +1551,156 @@
       "public": {
         "entries": {
           "table": {
+            "Notification": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('unread', 'read')",
+                  "name": "Notification_status_check_30a0008b",
+                  "prefix": "Notification_status_check"
+                },
+                {
+                  "expression": "\"type\" IN ('workspace_invite', 'workspace_accepted', 'paper_added', 'system')",
+                  "name": "Notification_type_check_4e0d3682",
+                  "prefix": "Notification_type_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "link": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "metadata": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
+                "readAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "unread"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "NotificationStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "title": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "system"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "NotificationType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Notification_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Notification"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Notification_userId_idx_a489d58a",
+                  "prefix": "Notification_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Paper": {
               "checks": [
                 {
@@ -1720,6 +2201,13 @@
               "uniques": []
             },
             "Workspace": {
+              "checks": [
+                {
+                  "expression": "\"visibility\" IN ('private', 'shared')",
+                  "name": "Workspace_visibility_check_60aa87b1",
+                  "prefix": "Workspace_visibility_check"
+                }
+              ],
               "columns": {
                 "createdAt": {
                   "codecId": "pg/date-string@1",
@@ -1729,6 +2217,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -1749,6 +2242,11 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "researchDomain": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/date-string@1",
                   "dataType": "pg/date",
@@ -1757,6 +2255,21 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "visibility": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "private"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "WorkspaceVisibility",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 }
               },
               "foreignKeys": [
@@ -1804,6 +2317,11 @@
                   "expression": "\"role\" IN ('viewer', 'researcher', 'owner')",
                   "name": "WorkspaceInvite_role_check_38d2119c",
                   "prefix": "WorkspaceInvite_role_check"
+                },
+                {
+                  "expression": "\"status\" IN ('pending', 'accepted', 'declined', 'expired')",
+                  "name": "WorkspaceInvite_status_check_dd593ee5",
+                  "prefix": "WorkspaceInvite_status_check"
                 }
               ],
               "columns": {
@@ -1841,6 +2359,11 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "invitedEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "isUsed": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -1863,6 +2386,38 @@
                     "entityName": "WorkspaceMemberRole",
                     "namespaceId": "public",
                     "plane": "storage"
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "pending"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "WorkspaceInviteStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "token": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
                   }
                 },
                 "workspaceId": {
@@ -1936,7 +2491,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "token"
+                  ]
+                }
+              ]
             },
             "WorkspaceMember": {
               "checks": [
@@ -2188,12 +2749,44 @@
             }
           },
           "valueSet": {
+            "NotificationStatus": {
+              "kind": "valueSet",
+              "values": [
+                "unread",
+                "read"
+              ]
+            },
+            "NotificationType": {
+              "kind": "valueSet",
+              "values": [
+                "workspace_invite",
+                "workspace_accepted",
+                "paper_added",
+                "system"
+              ]
+            },
+            "WorkspaceInviteStatus": {
+              "kind": "valueSet",
+              "values": [
+                "pending",
+                "accepted",
+                "declined",
+                "expired"
+              ]
+            },
             "WorkspaceMemberRole": {
               "kind": "valueSet",
               "values": [
                 "viewer",
                 "researcher",
                 "owner"
+              ]
+            },
+            "WorkspaceVisibility": {
+              "kind": "valueSet",
+              "values": [
+                "private",
+                "shared"
               ]
             }
           }
@@ -2202,12 +2795,26 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9aaaf8d5b12dd002a99c98e1802f00d31ae62e7242badc05e56a9521d1e4aef1"
+    "storageHash": "ce6fe101b5f5d205ef77689e067a1ce9da0314a0d2a92cb693a35f640e56053b"
   },
   "execution": {
-    "executionHash": "31aad91841b5cc8868eb99e92689755f6c56d5999776a389fdc63b6bb2c519c7",
+    "executionHash": "ed658af27e921e1d7b7da8139c547d32231362cecadded8fb77889932b494470",
     "mutations": {
       "defaults": [
+        {
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Notification",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
         {
           "onUpdate": {
             "id": "timestampNow",
@@ -2229,6 +2836,20 @@
           },
           "ref": {
             "entry": "Workspace",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "WorkspaceInvite",
             "field": "updatedAt",
             "namespace": "public"
           }
