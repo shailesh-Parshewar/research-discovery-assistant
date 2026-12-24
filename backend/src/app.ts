@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import e from "express";
 import authRouter from "./routes/auth";
+import notificationRouter from "./routes/notification";
 import searchRouter from "./routes/search";
 import workspaceRouter from "./routes/workspace";
 
@@ -12,6 +13,7 @@ app.use(cookieParser());
 app.use("/auth", authRouter);
 app.use("/workspace", workspaceRouter);
 app.use("/workspaces", workspaceRouter);
+app.use("/notifications", notificationRouter);
 app.use("/search", searchRouter);
 
 export default app;
