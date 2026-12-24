@@ -65,6 +65,46 @@ export async function getUserWorkspaces(): Promise<UserWorkspaceMembership[]> {
   }
 }
 
+export type WorkspaceInvitationItem = {
+  id: number;
+  workspaceName: string;
+  invitedByName: string;
+  memberCount?: number;
+  role: string;
+  status: "pending" | "accepted" | "declined" | "expired";
+};
+
+/**
+ * Fetches pending workspace invitations for the authenticated user from
+ * `GET /workspaces/invitations` (proxied via `/api/workspaces/invitations`).
+ */
+export async function getWorkspaceInvitations(): Promise<
+  WorkspaceInvitationItem[]
+> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${backendUrl}/workspaces/invitations`, {
+      headers: {
+        cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const payload = (await res.json()) as {
+      message?: string;
+      data?: WorkspaceInvitationItem[];
+    };
+    return Array.isArray(payload.data) ? payload.data : [];
+  } catch (error) {
+    console.log("dev-error (getWorkspaceInvitations):", error);
+    return [];
+  }
+}
+
 /**
  * Fetches the authenticated user's recent workspaces from the backend
  * (proxied via `/api/workspaces/recent` for client requests, or directly
