@@ -202,8 +202,7 @@ export function SearchDiscoveryView() {
             borderStyle="solid"
             borderColor="border"
             position={{ base: "static", lg: "sticky" }}
-            top={{ lg: "50vh" }}
-            transform={{ lg: "translateY(-50%)" }}
+            top={{ lg: "max(16px, calc(50vh - 220px))" }}
             maxH={{ lg: "calc(100dvh - 100px)" }}
             overflowY={{ lg: "auto" }}
           >
