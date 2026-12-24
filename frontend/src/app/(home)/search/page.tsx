@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/utils/auth.actions";
 import { Box, Flex, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { SearchDiscoveryView } from "./search-discovery-view";
 
 export const instant = false;
@@ -54,7 +55,9 @@ const page = async () => {
           </HStack>
         </Flex>
 
-        <SearchDiscoveryView />
+        <Suspense fallback={null}>
+          <SearchDiscoveryView />
+        </Suspense>
       </Stack>
     </Box>
   );
