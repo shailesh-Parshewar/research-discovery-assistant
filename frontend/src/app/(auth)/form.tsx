@@ -14,7 +14,6 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { FormOptions, useForm } from "@tanstack/react-form";
-import { redirect } from "next/navigation";
 import { useState } from "react";
 import z from "zod";
 
@@ -62,7 +61,9 @@ const handleSignIn = async (data: SignUpFormData) => {
     body: JSON.stringify(data),
   });
 
-  if (res.ok) redirect("/");
+  if (res.ok) {
+    window.location.href = "/dashboard";
+  }
 };
 
 const handleSignUp = async (data: SignUpFormData) => {
@@ -75,7 +76,9 @@ const handleSignUp = async (data: SignUpFormData) => {
     body: JSON.stringify(data),
   });
 
-  if (res.ok) redirect("/dashboard");
+  if (res.ok) {
+    window.location.href = "/dashboard";
+  }
 };
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
