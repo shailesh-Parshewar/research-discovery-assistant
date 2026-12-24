@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import { extractText } from "unpdf";
 
-const EXTRACT_TIMEOUT_MS = 15_000;
+const EXTRACT_TIMEOUT_MS = 45_000;
 const MAX_PAPER_CHARS = 40_000;
 
 export type ExtractedPaperContentType = "pdf" | "html" | "text";
