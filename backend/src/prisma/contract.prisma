@@ -20,20 +20,30 @@ model User {
   stagedCitations   StagedCitation[]  @relation(name: "user_staged_citations")
 
   workspaceInvitesSent WorkspaceInvite[] @relation(name: "user_workspace_invites")
+
+  notifications     Notification[]    @relation(name: "user_notifications")
+}
+
+enum WorkspaceVisibility {
+  Private = "private"
+  Shared  = "shared"
 }
 
 model Workspace {
-  id               Int               @id @default(autoincrement())
+  id               Int                 @id @default(autoincrement())
   name             String
-  createdAt        Date              @default(now())
-  updatedAt        Date              @default(now()) @onUpdate(now())
+  description      String?
+  researchDomain   String?
+  visibility       WorkspaceVisibility @default(Private)
+  createdAt        Date                @default(now())
+  updatedAt        Date                @default(now()) @onUpdate(now())
 
-  owner            User              @relation(fields: [ownerId], references: [id], onDelete: Restrict, name: "workspace_created")
+  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Restrict, name: "workspace_created")
   ownerId          Int
-  workspaceMembers WorkspaceMember[] @relation(name: "workspace_members")
-  workspacePapers  WorkspacePaper[]  @relation(name: "workspace_papers")
-  stagedCitations  StagedCitation[]  @relation(name: "workspace_staged_citations")
-  workspaceInvites WorkspaceInvite[] @relation(name: "workspace_invites")
+  workspaceMembers WorkspaceMember[]   @relation(name: "workspace_members")
+  workspacePapers  WorkspacePaper[]    @relation(name: "workspace_papers")
+  stagedCitations  StagedCitation[]    @relation(name: "workspace_staged_citations")
+  workspaceInvites WorkspaceInvite[]   @relation(name: "workspace_invites")
 }
 
 enum WorkspaceMemberRole {
@@ -121,14 +131,52 @@ model StagedCitation {
   createdAt   DateTime  @default(now())
 }
 
+enum WorkspaceInviteStatus {
+  Pending  = "pending"
+  Accepted = "accepted"
+  Declined = "declined"
+  Expired  = "expired"
+}
+
 model WorkspaceInvite {
-  id          Int                 @id @default(autoincrement())
-  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade, name: "workspace_invites")
-  workspaceId Int
-  invitedBy   User                @relation(fields: [invitedById], references: [id], onDelete: Cascade, name: "user_workspace_invites")
-  invitedById Int
-  role        WorkspaceMemberRole @default(Viewer)
-  isUsed      Boolean             @default(false)
-  expiresAt   DateTime?
-  createdAt   DateTime            @default(now())
+  id           Int                   @id @default(autoincrement())
+  workspace    Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade, name: "workspace_invites")
+  workspaceId  Int
+  invitedBy    User                  @relation(fields: [invitedById], references: [id], onDelete: Cascade, name: "user_workspace_invites")
+  invitedById  Int
+  invitedEmail String
+  token        String                @unique
+  role         WorkspaceMemberRole   @default(Viewer)
+  status       WorkspaceInviteStatus @default(Pending)
+  isUsed       Boolean               @default(false)
+  expiresAt    DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @default(now()) @onUpdate(now())
+}
+
+enum NotificationStatus {
+  Unread = "unread"
+  Read   = "read"
+}
+
+enum NotificationType {
+  WorkspaceInvite   = "workspace_invite"
+  WorkspaceAccepted = "workspace_accepted"
+  PaperAdded        = "paper_added"
+  System            = "system"
+}
+
+model Notification {
+  id        Int                @id @default(autoincrement())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_notifications")
+  userId    Int
+  type      NotificationType   @default(System)
+  status    NotificationStatus @default(Unread)
+  title     String
+  message   String
+  link      String?
+  metadata  Json?
+  readAt    DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @default(now()) @onUpdate(now())
 }
