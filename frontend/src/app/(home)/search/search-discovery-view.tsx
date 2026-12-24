@@ -1,0 +1,670 @@
+"use client";
+
+import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
+import { usePaperSearch } from "@/utils/use-paper-search";
+import {
+  Badge,
+  Box,
+  Button,
+  Flex,
+  Grid,
+  GridItem,
+  Heading,
+  HStack,
+  Input,
+  InputGroup,
+  NativeSelect,
+  Skeleton,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { useMemo, useState } from "react";
+import {
+  LuArrowRight,
+  LuArrowUpRight,
+  LuBookOpen,
+  LuFilter,
+  LuSearch,
+  LuSparkles,
+  LuX,
+} from "react-icons/lu";
+
+type SortMode = "relevant" | "newest" | "cited";
+
+function getPaperKey(paper: NormalizedPaper): string {
+  return `${paper.source}:${paper.externalId}`;
+}
+
+export function SearchDiscoveryView() {
+  const { activeParams, submitSearch, data, error, isLoading, isFetching } =
+    usePaperSearch();
+
+  const [openAccessOnly, setOpenAccessOnly] = useState(false);
+  const [fromYear, setFromYear] = useState<string>("");
+  const [authorFilter, setAuthorFilter] = useState("");
+  const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
+    []
+  );
+  const [sortBy, setSortBy] = useState<SortMode>("relevant");
+
+  const availableSources = useMemo(() => {
+    if (!data?.sources) return [];
+    return data.sources.filter((s) => s.status === "ok" && s.count > 0);
+  }, [data]);
+
+  const filteredPapers = useMemo(() => {
+    const raw = data?.papers ?? [];
+    const minYear = fromYear ? Number(fromYear) : null;
+    const authorQuery = authorFilter.trim().toLowerCase();
+
+    const filtered = raw.filter((paper) => {
+      if (openAccessOnly && !paper.openAccess) return false;
+      if (
+        minYear &&
+        !Number.isNaN(minYear) &&
+        paper.publicationYear !== null &&
+        paper.publicationYear < minYear
+      ) {
+        return false;
+      }
+      if (
+        selectedSources.length > 0 &&
+        !selectedSources.includes(paper.source)
+      ) {
+        return false;
+      }
+      if (
+        authorQuery &&
+        !paper.authors.some((a) => a.toLowerCase().includes(authorQuery))
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    if (sortBy === "newest") {
+      return [...filtered].sort(
+        (a, b) => (b.publicationYear ?? 0) - (a.publicationYear ?? 0)
+      );
+    }
+    if (sortBy === "cited") {
+      return [...filtered].sort(
+        (a, b) => (b.citationCount ?? 0) - (a.citationCount ?? 0)
+      );
+    }
+    return filtered;
+  }, [data, openAccessOnly, fromYear, authorFilter, selectedSources, sortBy]);
+
+  const handleResetFilters = () => {
+    setOpenAccessOnly(false);
+    setFromYear("");
+    setAuthorFilter("");
+    setSelectedSources([]);
+    setSortBy("relevant");
+  };
+
+  const toggleSource = (db: ResearchDatabaseId) => {
+    setSelectedSources((prev) =>
+      prev.includes(db) ? prev.filter((item) => item !== db) : [...prev, db]
+    );
+  };
+
+  const focusTopSearch = () => {
+    const el = document.getElementById(
+      "global-paper-search"
+    ) as HTMLInputElement | null;
+    el?.focus();
+  };
+
+  const handleQuickPrompt = (sampleQuery: string) => {
+    submitSearch({ query: sampleQuery });
+  };
+
+  return (
+    <Stack gap={6}>
+      {/* Research Query Banner */}
+      <Flex
+        layerStyle="surface"
+        p={5}
+        align={{ base: "start", md: "center" }}
+        justify="space-between"
+        direction={{ base: "column", md: "row" }}
+        gap={4}
+        borderWidth="1px"
+        borderStyle="solid"
+        borderColor="border"
+      >
+        <HStack gap={4} align="start">
+          <Flex
+            boxSize={11}
+            borderRadius="control"
+            align="center"
+            justify="center"
+            bg="accent.subtle"
+            color="accent"
+            flexShrink={0}
+          >
+            <LuSparkles size={20} />
+          </Flex>
+          <Box>
+            <HStack gap={2} mb={1}>
+              <Text
+                fontSize="xs"
+                fontWeight="semibold"
+                letterSpacing="wider"
+                color="fg.subtle"
+              >
+                YOUR RESEARCH EXPLORATION
+              </Text>
+              <Badge
+                bg="accent.subtle"
+                color="accent"
+                borderWidth="1px"
+                borderColor="accent.muted"
+                borderRadius="control"
+                px={2}
+                py={0.5}
+                fontSize="2xs"
+              >
+                AI-powered
+              </Badge>
+            </HStack>
+            <Heading size="md" color="fg.default">
+              {activeParams?.query ||
+                "Ask a research question in the search bar above"}
+            </Heading>
+            <Text fontSize="xs" color="fg.muted" mt={1}>
+              {data?.queryPlan
+                ? `${data.queryPlan.intentSummary} · ${data.queryPlan.discipline}`
+                : "Search across OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC, and DBLP."}
+            </Text>
+          </Box>
+        </HStack>
+
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={focusTopSearch}
+          flexShrink={0}
+        >
+          Edit query <LuArrowRight size={14} />
+        </Button>
+      </Flex>
+
+      {/* Main Discovery Grid */}
+      <Grid templateColumns={{ base: "1fr", lg: "280px 1fr" }} gap={6}>
+        {/* Left Refine Results Sidebar */}
+        <GridItem>
+          <Box
+            layerStyle="surface"
+            p={5}
+            borderWidth="1px"
+            borderStyle="solid"
+            borderColor="border"
+          >
+            <Stack gap={5}>
+              <Flex
+                justify="space-between"
+                align="center"
+                borderBottomWidth="1px"
+                borderColor="border.subtle"
+                pb={3}
+              >
+                <HStack gap={2}>
+                  <LuFilter size={16} />
+                  <Heading size="sm" color="fg.default">
+                    Refine results
+                  </Heading>
+                </HStack>
+                <Button size="xs" variant="ghost" onClick={handleResetFilters}>
+                  Reset
+                </Button>
+              </Flex>
+
+              {/* Open Access */}
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.default"
+                  mb={2}
+                >
+                  Availability
+                </Text>
+                <Box
+                  as="label"
+                  display="flex"
+                  alignItems="center"
+                  gap={2.5}
+                  cursor="pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={openAccessOnly}
+                    onChange={(e) => setOpenAccessOnly(e.target.checked)}
+                  />
+                  <Text fontSize="sm" color="fg.muted">
+                    Open access only
+                  </Text>
+                </Box>
+              </Box>
+
+              {/* Earliest Publication Year */}
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.default"
+                  mb={2}
+                >
+                  Published from year
+                </Text>
+                <Input
+                  type="number"
+                  min={1950}
+                  max={2026}
+                  placeholder="e.g. 2020"
+                  value={fromYear}
+                  onChange={(e) => setFromYear(e.target.value)}
+                  size="sm"
+                />
+              </Box>
+
+              {/* Author Filter */}
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.default"
+                  mb={2}
+                >
+                  Author
+                </Text>
+                <InputGroup startElement={<LuSearch size={14} />}>
+                  <Input
+                    size="sm"
+                    placeholder="Filter by author name"
+                    value={authorFilter}
+                    onChange={(e) => setAuthorFilter(e.target.value)}
+                  />
+                </InputGroup>
+              </Box>
+
+              {/* Sources */}
+              {availableSources.length > 0 ? (
+                <Box>
+                  <Text
+                    fontSize="xs"
+                    fontWeight="semibold"
+                    color="fg.default"
+                    mb={2}
+                  >
+                    Databases
+                  </Text>
+                  <Stack gap={2}>
+                    {availableSources.map((src) => (
+                      <Flex
+                        key={src.database}
+                        as="label"
+                        justify="space-between"
+                        align="center"
+                        cursor="pointer"
+                      >
+                        <HStack gap={2}>
+                          <input
+                            type="checkbox"
+                            checked={selectedSources.includes(src.database)}
+                            onChange={() => toggleSource(src.database)}
+                          />
+                          <Text fontSize="xs" color="fg.muted">
+                            {src.database}
+                          </Text>
+                        </HStack>
+                        <Text fontSize="xs" color="fg.subtle">
+                          {src.count}
+                        </Text>
+                      </Flex>
+                    ))}
+                  </Stack>
+                </Box>
+              ) : null}
+            </Stack>
+          </Box>
+        </GridItem>
+
+        {/* Right Results Column */}
+        <GridItem minW={0}>
+          <Stack gap={4}>
+            {/* Results Toolbar */}
+            <Flex
+              justify="space-between"
+              align={{ base: "start", sm: "center" }}
+              direction={{ base: "column", sm: "row" }}
+              gap={3}
+            >
+              <Box>
+                <HStack gap={2}>
+                  <Heading size="md" color="fg.default">
+                    Recommended papers
+                  </Heading>
+                  <Badge
+                    bg="bg.subtle"
+                    color="fg.muted"
+                    borderWidth="1px"
+                    borderColor="border"
+                    borderRadius="control"
+                    px={2}
+                    py={0.5}
+                    fontSize="xs"
+                  >
+                    {filteredPapers.length}
+                  </Badge>
+                </HStack>
+                <Text fontSize="xs" color="fg.muted">
+                  {isFetching
+                    ? "Searching academic databases..."
+                    : "Ranked by relevance to your research"}
+                </Text>
+              </Box>
+
+              <HStack gap={2}>
+                <Text fontSize="xs" color="fg.muted" whiteSpace="nowrap">
+                  Sort by:
+                </Text>
+                <NativeSelect.Root size="sm" w="160px">
+                  <NativeSelect.Field
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortMode)}
+                    aria-label="Sort papers"
+                  >
+                    <option value="relevant">Most relevant</option>
+                    <option value="newest">Newest first</option>
+                    <option value="cited">Most cited</option>
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              </HStack>
+            </Flex>
+
+            {/* Active Filter Chips */}
+            {activeParams?.query ? (
+              <HStack gap={2} flexWrap="wrap">
+                <Badge
+                  bg="bg.panel"
+                  color="fg.default"
+                  borderWidth="1px"
+                  borderColor="border"
+                  borderRadius="control"
+                  px={2.5}
+                  py={1}
+                  fontSize="xs"
+                  display="inline-flex"
+                  alignItems="center"
+                  gap={1.5}
+                >
+                  {activeParams.query}
+                  <Box
+                    as="button"
+                    aria-label="Clear active search"
+                    onClick={focusTopSearch}
+                    cursor="pointer"
+                    color="fg.subtle"
+                  >
+                    <LuX size={12} />
+                  </Box>
+                </Badge>
+                {openAccessOnly ? (
+                  <Badge
+                    bg="accent.subtle"
+                    color="accent"
+                    borderRadius="control"
+                    px={2.5}
+                    py={1}
+                    fontSize="xs"
+                  >
+                    Open access only
+                  </Badge>
+                ) : null}
+              </HStack>
+            ) : null}
+
+            {/* Error State */}
+            {error ? (
+              <Box
+                layerStyle="surface"
+                p={5}
+                borderWidth="1px"
+                borderColor="danger"
+                bg="colors.danger.50"
+              >
+                <Text fontSize="sm" fontWeight="semibold" color="colors.danger.600">
+                  Search failed
+                </Text>
+                <Text fontSize="xs" color="colors.danger.600" mt={1}>
+                  {error.message}
+                </Text>
+              </Box>
+            ) : null}
+
+            {/* Loading Skeletons */}
+            {isLoading || isFetching ? (
+              <Stack gap={4}>
+                {[1, 2, 3].map((item) => (
+                  <Box
+                    key={item}
+                    layerStyle="surface"
+                    p={5}
+                    borderWidth="1px"
+                    borderColor="border"
+                  >
+                    <Skeleton height="16px" width="35%" mb={3} />
+                    <Skeleton height="22px" width="85%" mb={2} />
+                    <Skeleton height="14px" width="50%" mb={3} />
+                    <Skeleton height="48px" width="100%" />
+                  </Box>
+                ))}
+              </Stack>
+            ) : !activeParams?.query ? (
+              /* Initial Empty State */
+              <Flex
+                layerStyle="surface"
+                p={10}
+                direction="column"
+                align="center"
+                textAlign="center"
+                gap={3}
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="border"
+              >
+                <Flex
+                  boxSize={12}
+                  borderRadius="control"
+                  align="center"
+                  justify="center"
+                  bg="accent.subtle"
+                  color="accent"
+                >
+                  <LuSearch size={22} />
+                </Flex>
+                <Heading size="md" color="fg.default">
+                  Start your research discovery
+                </Heading>
+                <Text fontSize="sm" color="fg.muted" maxW="md">
+                  Type a research question or topic in the top search bar and
+                  press Enter, or try a sample query below.
+                </Text>
+                <HStack gap={2} flexWrap="wrap" justify="center" mt={1}>
+                  {[
+                    "Retrieval-augmented generation for LLMs",
+                    "Quantum error correction fault tolerance",
+                  ].map((sample) => (
+                    <Button
+                      key={sample}
+                      size="xs"
+                      variant="outline"
+                      onClick={() => handleQuickPrompt(sample)}
+                    >
+                      {sample}
+                    </Button>
+                  ))}
+                </HStack>
+              </Flex>
+            ) : filteredPapers.length === 0 ? (
+              <Flex
+                layerStyle="surface"
+                p={10}
+                direction="column"
+                align="center"
+                textAlign="center"
+                gap={3}
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="border"
+              >
+                <Heading size="md" color="fg.default">
+                  No papers found
+                </Heading>
+                <Text fontSize="sm" color="fg.muted">
+                  Try adjusting your sidebar filters or searching with broader
+                  terms.
+                </Text>
+                <Button size="sm" variant="outline" onClick={handleResetFilters}>
+                  Clear all filters
+                </Button>
+              </Flex>
+            ) : (
+              /* Paper Results List */
+              <Stack gap={4}>
+                {filteredPapers.map((paper) => {
+                  const targetUrl = paper.url ?? paper.pdfUrl;
+                  return (
+                    <Box
+                      key={getPaperKey(paper)}
+                      layerStyle="surface"
+                      p={5}
+                      borderWidth="1px"
+                      borderStyle="solid"
+                      borderColor="border"
+                      _hover={{
+                        borderColor: "border.hover",
+                        boxShadow: "elevated",
+                      }}
+                      transition="border-color 150ms ease, box-shadow 150ms ease"
+                    >
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        gap={2}
+                        mb={2}
+                        flexWrap="wrap"
+                      >
+                        <HStack gap={2} flexWrap="wrap">
+                          <Text fontSize="xs" fontWeight="medium" color="fg.muted">
+                            {paper.venue || paper.source}
+                          </Text>
+                          {paper.publicationYear ? (
+                            <Text fontSize="xs" color="fg.subtle">
+                              · {paper.publicationYear}
+                            </Text>
+                          ) : null}
+                          {paper.openAccess ? (
+                            <Badge
+                              bg="accent.subtle"
+                              color="accent"
+                              borderRadius="control"
+                              px={2}
+                              py={0.5}
+                              fontSize="2xs"
+                            >
+                              Open access
+                            </Badge>
+                          ) : null}
+                        </HStack>
+
+                        <Badge
+                          bg="info.subtle"
+                          color="info"
+                          borderWidth="1px"
+                          borderColor="border"
+                          borderRadius="control"
+                          px={2}
+                          py={0.5}
+                          fontSize="2xs"
+                        >
+                          {paper.source}
+                        </Badge>
+                      </Flex>
+
+                      <Heading size="md" color="fg.default" lineHeight="snug">
+                        {targetUrl ? (
+                          <a href={targetUrl} target="_blank" rel="noreferrer">
+                            {paper.title}
+                          </a>
+                        ) : (
+                          paper.title
+                        )}
+                      </Heading>
+
+                      {paper.authors.length > 0 ? (
+                        <Text fontSize="xs" color="fg.muted" mt={1.5} lineClamp={1}>
+                          {paper.authors.join(", ")}
+                        </Text>
+                      ) : null}
+
+                      {paper.abstract ? (
+                        <Text fontSize="sm" color="fg.muted" mt={2.5} lineClamp={3}>
+                          {paper.abstract}
+                        </Text>
+                      ) : null}
+
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        mt={4}
+                        pt={3}
+                        borderTopWidth="1px"
+                        borderColor="border.subtle"
+                        gap={3}
+                        flexWrap="wrap"
+                      >
+                        <HStack gap={3} color="fg.subtle" fontSize="xs">
+                          <HStack gap={1}>
+                            <LuBookOpen size={13} />
+                            <Text>
+                              {typeof paper.citationCount === "number"
+                                ? `${paper.citationCount.toLocaleString()} citations`
+                                : "Citations N/A"}
+                            </Text>
+                          </HStack>
+                          {paper.doi ? <Text>DOI: {paper.doi}</Text> : null}
+                        </HStack>
+
+                        <HStack gap={2}>
+                          {paper.pdfUrl ? (
+                            <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
+                              <Button size="xs" variant="outline">
+                                Read PDF <LuArrowUpRight size={13} />
+                              </Button>
+                            </a>
+                          ) : null}
+                          {paper.url ? (
+                            <a href={paper.url} target="_blank" rel="noreferrer">
+                              <Button size="xs" variant="solid">
+                                Open Paper <LuArrowUpRight size={13} />
+                              </Button>
+                            </a>
+                          ) : null}
+                        </HStack>
+                      </Flex>
+                    </Box>
+                  );
+                })}
+              </Stack>
+            )}
+          </Stack>
+        </GridItem>
+      </Grid>
+    </Stack>
+  );
+}
