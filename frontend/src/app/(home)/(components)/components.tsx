@@ -1,16 +1,19 @@
 "use client";
+import { usePaperSearch } from "@/utils/use-paper-search";
 import {
   Box,
   Breadcrumb,
   Button,
   Container,
+  IconButton,
   Input,
   InputGroup,
+  Spinner,
   Text,
 } from "@chakra-ui/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ReactNode, useState } from "react";
 import {
   LuCirclePlus,
   LuCornerDownLeft,
@@ -71,18 +74,57 @@ export const SignOutButton = ({ isSignedIn }: { isSignedIn: boolean }) => {
 };
 
 export const SearchPapers = () => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { activeParams, submitSearch, isFetching } = usePaperSearch();
+  const [queryText, setQueryText] = useState(activeParams?.query ?? "");
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = queryText.trim();
+    if (!trimmed) return;
+    submitSearch({
+      ...(activeParams ?? {}),
+      query: trimmed,
+    });
+    if (pathname !== "/search") {
+      router.push("/search");
+    }
+  };
+
   return (
-    <InputGroup
-      w={"md"}
-      startElement={<LuSearch />}
-      endElement={<LuCornerDownLeft />}
-    >
-      <Input
-        bg={"bg.muted"}
-        borderColor={{ _hover: "border.emphasized" }}
-        placeholder="search"
-      />
-    </InputGroup>
+    <Box asChild w={{ base: "full", md: "md" }}>
+      <form onSubmit={handleSearchSubmit}>
+        <InputGroup
+          w={"full"}
+          startElement={<LuSearch />}
+          endElement={
+            isFetching ? (
+              <Spinner size="xs" color="accent" />
+            ) : (
+              <IconButton
+                type="submit"
+                aria-label="Search papers"
+                size="2xs"
+                variant="ghost"
+              >
+                <LuCornerDownLeft size={14} />
+              </IconButton>
+            )
+          }
+        >
+          <Input
+            id="global-paper-search"
+            bg={"bg.muted"}
+            borderColor={{ _hover: "border.emphasized" }}
+            placeholder="Ask a research question in plain language..."
+            value={queryText}
+            onChange={(e) => setQueryText(e.target.value)}
+            aria-label="Search papers"
+          />
+        </InputGroup>
+      </form>
+    </Box>
   );
 };
 
