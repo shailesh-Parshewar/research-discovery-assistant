@@ -1,0 +1,1729 @@
+[
+  {
+    "id": "table.Notification",
+    "label": "Create table \"Notification\"",
+    "summary": "Creates table \"Notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Notification\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Notification\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Notification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Notification\"",
+        "sql": "CREATE TABLE \"public\".\"Notification\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"link\" text,\n  \"message\" text NOT NULL,\n  \"metadata\" json,\n  \"readAt\" timestamptz(3),\n  \"status\" text DEFAULT 'unread' NOT NULL,\n  \"title\" text NOT NULL,\n  \"type\" text DEFAULT 'system' NOT NULL,\n  \"updatedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Notification_status_check_30a0008b\" CHECK (\"status\" IN ('unread', 'read')),\n  CONSTRAINT \"Notification_type_check_4e0d3682\" CHECK (\"type\" IN ('workspace_invite', 'workspace_accepted', 'paper_added', 'system'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Notification\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Notification\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Notification\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Paper",
+    "label": "Create table \"Paper\"",
+    "summary": "Creates table \"Paper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Paper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Paper\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Paper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Paper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Paper\"",
+        "sql": "CREATE TABLE \"public\".\"Paper\" (\n  \"abstract\" text,\n  \"authors\" text[] DEFAULT '{}' NOT NULL,\n  \"contentFts\" tsvector,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"doi\" text,\n  \"embedding\" vector(1024),\n  \"id\" SERIAL NOT NULL,\n  \"pdfUrl\" text,\n  \"publicationYear\" int4,\n  \"title\" text NOT NULL,\n  \"venue\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Paper_authors_elem_not_null_2033f92a\" CHECK (array_position(\"authors\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Paper\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Paper\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Paper\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StagedCitation",
+    "label": "Create table \"StagedCitation\"",
+    "summary": "Creates table \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StagedCitation\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StagedCitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StagedCitation\"",
+        "sql": "CREATE TABLE \"public\".\"StagedCitation\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"paperId\" int4 NOT NULL,\n  \"paperUrl\" text,\n  \"quotedText\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  \"workspaceId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StagedCitation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StagedCitation\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.UserBookmark",
+    "label": "Create table \"UserBookmark\"",
+    "summary": "Creates table \"UserBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "UserBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"UserBookmark\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"UserBookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"UserBookmark\"",
+        "sql": "CREATE TABLE \"public\".\"UserBookmark\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"paperId\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"userId\", \"paperId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"UserBookmark\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"UserBookmark\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.WorkspaceInvite",
+    "label": "Create table \"WorkspaceInvite\"",
+    "summary": "Creates table \"WorkspaceInvite\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"WorkspaceInvite\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"WorkspaceInvite\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"WorkspaceInvite\"",
+        "sql": "CREATE TABLE \"public\".\"WorkspaceInvite\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz(3),\n  \"id\" SERIAL NOT NULL,\n  \"invitedById\" int4 NOT NULL,\n  \"invitedEmail\" text NOT NULL,\n  \"isUsed\" bool DEFAULT false NOT NULL,\n  \"role\" text DEFAULT 'viewer' NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"token\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"workspaceId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"WorkspaceInvite_role_check_38d2119c\" CHECK (\"role\" IN ('viewer', 'researcher', 'owner')),\n  CONSTRAINT \"WorkspaceInvite_status_check_dd593ee5\" CHECK (\"status\" IN ('pending', 'accepted', 'declined', 'expired'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"WorkspaceInvite\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"WorkspaceInvite\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.WorkspacePaper",
+    "label": "Create table \"WorkspacePaper\"",
+    "summary": "Creates table \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"WorkspacePaper\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"WorkspacePaper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"WorkspacePaper\"",
+        "sql": "CREATE TABLE \"public\".\"WorkspacePaper\" (\n  \"addedBy\" int4 NOT NULL,\n  \"notes\" text,\n  \"paperId\" int4 NOT NULL,\n  \"workspaceId\" int4 NOT NULL,\n  PRIMARY KEY (\"workspaceId\", \"paperId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"WorkspacePaper\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"WorkspacePaper\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Workspace.description",
+    "label": "Add column \"description\" to \"Workspace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "description",
+        "table": "Workspace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"description\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "description"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"description\" on \"Workspace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"description\"",
+        "sql": "ALTER TABLE \"public\".\"Workspace\" ADD COLUMN \"description\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"description\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "description"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"description\" on \"Workspace\""
+        }
+      },
+      {
+        "description": "verify column \"description\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "description",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Workspace.researchDomain",
+    "label": "Add column \"researchDomain\" to \"Workspace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "researchDomain",
+        "table": "Workspace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"researchDomain\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "researchDomain"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"researchDomain\" on \"Workspace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"researchDomain\"",
+        "sql": "ALTER TABLE \"public\".\"Workspace\" ADD COLUMN \"researchDomain\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"researchDomain\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "researchDomain"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"researchDomain\" on \"Workspace\""
+        }
+      },
+      {
+        "description": "verify column \"researchDomain\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "researchDomain",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Workspace.visibility",
+    "label": "Add column \"visibility\" to \"Workspace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "visibility",
+        "table": "Workspace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"visibility\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "visibility"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"visibility\" on \"Workspace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"visibility\"",
+        "sql": "ALTER TABLE \"public\".\"Workspace\" ADD COLUMN \"visibility\" text DEFAULT 'private' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"visibility\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "visibility"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"visibility\" on \"Workspace\""
+        }
+      },
+      {
+        "description": "verify column \"visibility\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "visibility",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"visibility\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Workspace",
+          "visibility",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Paper.Paper_doi_key",
+    "label": "Add unique constraint on \"Paper\" (doi)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Paper_doi_key",
+        "table": "Paper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Paper_doi_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Paper_doi_key",
+          "public",
+          "\"public\".\"Paper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Paper_doi_key\" on \"Paper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Paper_doi_key\"",
+        "sql": "ALTER TABLE \"public\".\"Paper\" ADD CONSTRAINT \"Paper_doi_key\" UNIQUE (\"doi\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Paper_doi_key\" exists on (doi)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Paper_doi_key",
+          "public",
+          "\"public\".\"Paper\"",
+          "u",
+          "[\"doi\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Workspace.Workspace_visibility_check_60aa87b1",
+    "label": "Add check constraint \"Workspace_visibility_check_60aa87b1\" on \"Workspace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Workspace_visibility_check_60aa87b1",
+        "table": "Workspace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Workspace_visibility_check_60aa87b1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Workspace_visibility_check_60aa87b1",
+          "public",
+          "\"public\".\"Workspace\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Workspace_visibility_check_60aa87b1\" on \"Workspace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Workspace_visibility_check_60aa87b1\"",
+        "sql": "ALTER TABLE \"public\".\"Workspace\" ADD CONSTRAINT \"Workspace_visibility_check_60aa87b1\" CHECK (\"visibility\" IN ('private', 'shared'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Workspace_visibility_check_60aa87b1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Workspace_visibility_check_60aa87b1",
+          "public",
+          "\"public\".\"Workspace\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.WorkspaceInvite.WorkspaceInvite_token_key",
+    "label": "Add unique constraint on \"WorkspaceInvite\" (token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "WorkspaceInvite_token_key",
+        "table": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"WorkspaceInvite_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_token_key",
+          "public",
+          "\"public\".\"WorkspaceInvite\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"WorkspaceInvite_token_key\" on \"WorkspaceInvite\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"WorkspaceInvite_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspaceInvite\" ADD CONSTRAINT \"WorkspaceInvite_token_key\" UNIQUE (\"token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"WorkspaceInvite_token_key\" exists on (token)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_token_key",
+          "public",
+          "\"public\".\"WorkspaceInvite\"",
+          "u",
+          "[\"token\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Notification.Notification_userId_idx_a489d58a",
+    "label": "Create index \"Notification_userId_idx_a489d58a\" on \"Notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Notification_userId_idx_a489d58a",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Notification_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Notification_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Notification_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Notification_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"Notification_userId_idx_a489d58a\" ON \"public\".\"Notification\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Notification_userId_idx_a489d58a\" exists on \"Notification\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Notification_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"Notification\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StagedCitation.StagedCitation_paperId_idx_7a142489",
+    "label": "Create index \"StagedCitation_paperId_idx_7a142489\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StagedCitation_paperId_idx_7a142489",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StagedCitation_paperId_idx_7a142489\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_paperId_idx_7a142489\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StagedCitation_paperId_idx_7a142489\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StagedCitation_paperId_idx_7a142489\"",
+        "sql": "CREATE INDEX \"StagedCitation_paperId_idx_7a142489\" ON \"public\".\"StagedCitation\" (\"paperId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StagedCitation_paperId_idx_7a142489\" exists on \"StagedCitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_paperId_idx_7a142489\"",
+          "i",
+          "I",
+          "\"public\".\"StagedCitation\"",
+          "btree",
+          "[\"paperId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StagedCitation.StagedCitation_userId_idx_a489d58a",
+    "label": "Create index \"StagedCitation_userId_idx_a489d58a\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StagedCitation_userId_idx_a489d58a",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StagedCitation_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StagedCitation_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StagedCitation_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"StagedCitation_userId_idx_a489d58a\" ON \"public\".\"StagedCitation\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StagedCitation_userId_idx_a489d58a\" exists on \"StagedCitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"StagedCitation\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StagedCitation.StagedCitation_workspaceId_idx_ba65f874",
+    "label": "Create index \"StagedCitation_workspaceId_idx_ba65f874\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StagedCitation_workspaceId_idx_ba65f874",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StagedCitation_workspaceId_idx_ba65f874\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_workspaceId_idx_ba65f874\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StagedCitation_workspaceId_idx_ba65f874\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StagedCitation_workspaceId_idx_ba65f874\"",
+        "sql": "CREATE INDEX \"StagedCitation_workspaceId_idx_ba65f874\" ON \"public\".\"StagedCitation\" (\"workspaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StagedCitation_workspaceId_idx_ba65f874\" exists on \"StagedCitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StagedCitation_workspaceId_idx_ba65f874\"",
+          "i",
+          "I",
+          "\"public\".\"StagedCitation\"",
+          "btree",
+          "[\"workspaceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserBookmark.UserBookmark_paperId_idx_7a142489",
+    "label": "Create index \"UserBookmark_paperId_idx_7a142489\" on \"UserBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserBookmark_paperId_idx_7a142489",
+        "table": "UserBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserBookmark_paperId_idx_7a142489\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark_paperId_idx_7a142489\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"UserBookmark_paperId_idx_7a142489\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserBookmark_paperId_idx_7a142489\"",
+        "sql": "CREATE INDEX \"UserBookmark_paperId_idx_7a142489\" ON \"public\".\"UserBookmark\" (\"paperId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserBookmark_paperId_idx_7a142489\" exists on \"UserBookmark\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark_paperId_idx_7a142489\"",
+          "i",
+          "I",
+          "\"public\".\"UserBookmark\"",
+          "btree",
+          "[\"paperId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserBookmark.UserBookmark_userId_idx_a489d58a",
+    "label": "Create index \"UserBookmark_userId_idx_a489d58a\" on \"UserBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserBookmark_userId_idx_a489d58a",
+        "table": "UserBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserBookmark_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"UserBookmark_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserBookmark_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"UserBookmark_userId_idx_a489d58a\" ON \"public\".\"UserBookmark\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserBookmark_userId_idx_a489d58a\" exists on \"UserBookmark\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"UserBookmark_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"UserBookmark\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WorkspaceInvite.WorkspaceInvite_invitedById_idx_61689f37",
+    "label": "Create index \"WorkspaceInvite_invitedById_idx_61689f37\" on \"WorkspaceInvite\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WorkspaceInvite_invitedById_idx_61689f37",
+        "table": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkspaceInvite_invitedById_idx_61689f37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite_invitedById_idx_61689f37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkspaceInvite_invitedById_idx_61689f37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkspaceInvite_invitedById_idx_61689f37\"",
+        "sql": "CREATE INDEX \"WorkspaceInvite_invitedById_idx_61689f37\" ON \"public\".\"WorkspaceInvite\" (\"invitedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkspaceInvite_invitedById_idx_61689f37\" exists on \"WorkspaceInvite\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite_invitedById_idx_61689f37\"",
+          "i",
+          "I",
+          "\"public\".\"WorkspaceInvite\"",
+          "btree",
+          "[\"invitedById\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WorkspaceInvite.WorkspaceInvite_workspaceId_idx_ba65f874",
+    "label": "Create index \"WorkspaceInvite_workspaceId_idx_ba65f874\" on \"WorkspaceInvite\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WorkspaceInvite_workspaceId_idx_ba65f874",
+        "table": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkspaceInvite_workspaceId_idx_ba65f874\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite_workspaceId_idx_ba65f874\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkspaceInvite_workspaceId_idx_ba65f874\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkspaceInvite_workspaceId_idx_ba65f874\"",
+        "sql": "CREATE INDEX \"WorkspaceInvite_workspaceId_idx_ba65f874\" ON \"public\".\"WorkspaceInvite\" (\"workspaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkspaceInvite_workspaceId_idx_ba65f874\" exists on \"WorkspaceInvite\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspaceInvite_workspaceId_idx_ba65f874\"",
+          "i",
+          "I",
+          "\"public\".\"WorkspaceInvite\"",
+          "btree",
+          "[\"workspaceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WorkspacePaper.WorkspacePaper_addedBy_idx_2b119622",
+    "label": "Create index \"WorkspacePaper_addedBy_idx_2b119622\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WorkspacePaper_addedBy_idx_2b119622",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkspacePaper_addedBy_idx_2b119622\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_addedBy_idx_2b119622\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkspacePaper_addedBy_idx_2b119622\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkspacePaper_addedBy_idx_2b119622\"",
+        "sql": "CREATE INDEX \"WorkspacePaper_addedBy_idx_2b119622\" ON \"public\".\"WorkspacePaper\" (\"addedBy\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkspacePaper_addedBy_idx_2b119622\" exists on \"WorkspacePaper\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_addedBy_idx_2b119622\"",
+          "i",
+          "I",
+          "\"public\".\"WorkspacePaper\"",
+          "btree",
+          "[\"addedBy\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WorkspacePaper.WorkspacePaper_paperId_idx_7a142489",
+    "label": "Create index \"WorkspacePaper_paperId_idx_7a142489\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WorkspacePaper_paperId_idx_7a142489",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkspacePaper_paperId_idx_7a142489\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_paperId_idx_7a142489\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkspacePaper_paperId_idx_7a142489\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkspacePaper_paperId_idx_7a142489\"",
+        "sql": "CREATE INDEX \"WorkspacePaper_paperId_idx_7a142489\" ON \"public\".\"WorkspacePaper\" (\"paperId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkspacePaper_paperId_idx_7a142489\" exists on \"WorkspacePaper\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_paperId_idx_7a142489\"",
+          "i",
+          "I",
+          "\"public\".\"WorkspacePaper\"",
+          "btree",
+          "[\"paperId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WorkspacePaper.WorkspacePaper_workspaceId_idx_ba65f874",
+    "label": "Create index \"WorkspacePaper_workspaceId_idx_ba65f874\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WorkspacePaper_workspaceId_idx_ba65f874",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkspacePaper_workspaceId_idx_ba65f874\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_workspaceId_idx_ba65f874\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkspacePaper_workspaceId_idx_ba65f874\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkspacePaper_workspaceId_idx_ba65f874\"",
+        "sql": "CREATE INDEX \"WorkspacePaper_workspaceId_idx_ba65f874\" ON \"public\".\"WorkspacePaper\" (\"workspaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkspacePaper_workspaceId_idx_ba65f874\" exists on \"WorkspacePaper\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WorkspacePaper_workspaceId_idx_ba65f874\"",
+          "i",
+          "I",
+          "\"public\".\"WorkspacePaper\"",
+          "btree",
+          "[\"workspaceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Notification.Notification_userId_fkey",
+    "label": "Add foreign key \"Notification_userId_fkey\" on \"Notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Notification_userId_fkey",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Notification_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_userId_fkey",
+          "public",
+          "\"public\".\"Notification\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Notification_userId_fkey\" on \"Notification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Notification_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Notification\"\nADD CONSTRAINT \"Notification_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Notification_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Notification_userId_fkey",
+          "public",
+          "\"public\".\"Notification\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StagedCitation.StagedCitation_workspaceId_fkey",
+    "label": "Add foreign key \"StagedCitation_workspaceId_fkey\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StagedCitation_workspaceId_fkey",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StagedCitation_workspaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StagedCitation_workspaceId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StagedCitation_workspaceId_fkey\" on \"StagedCitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StagedCitation_workspaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StagedCitation\"\nADD CONSTRAINT \"StagedCitation_workspaceId_fkey\"\nFOREIGN KEY (\"workspaceId\")\nREFERENCES \"public\".\"Workspace\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StagedCitation_workspaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StagedCitation_workspaceId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\"",
+          "f",
+          "[\"workspaceId\"]",
+          "\"public\".\"Workspace\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StagedCitation.StagedCitation_paperId_fkey",
+    "label": "Add foreign key \"StagedCitation_paperId_fkey\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StagedCitation_paperId_fkey",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StagedCitation_paperId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StagedCitation_paperId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StagedCitation_paperId_fkey\" on \"StagedCitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StagedCitation_paperId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StagedCitation\"\nADD CONSTRAINT \"StagedCitation_paperId_fkey\"\nFOREIGN KEY (\"paperId\")\nREFERENCES \"public\".\"Paper\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StagedCitation_paperId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StagedCitation_paperId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\"",
+          "f",
+          "[\"paperId\"]",
+          "\"public\".\"Paper\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StagedCitation.StagedCitation_userId_fkey",
+    "label": "Add foreign key \"StagedCitation_userId_fkey\" on \"StagedCitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StagedCitation_userId_fkey",
+        "table": "StagedCitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StagedCitation_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StagedCitation_userId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StagedCitation_userId_fkey\" on \"StagedCitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StagedCitation_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StagedCitation\"\nADD CONSTRAINT \"StagedCitation_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StagedCitation_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StagedCitation_userId_fkey",
+          "public",
+          "\"public\".\"StagedCitation\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserBookmark.UserBookmark_userId_fkey",
+    "label": "Add foreign key \"UserBookmark_userId_fkey\" on \"UserBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserBookmark_userId_fkey",
+        "table": "UserBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserBookmark_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserBookmark_userId_fkey",
+          "public",
+          "\"public\".\"UserBookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"UserBookmark_userId_fkey\" on \"UserBookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserBookmark_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserBookmark\"\nADD CONSTRAINT \"UserBookmark_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserBookmark_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "UserBookmark_userId_fkey",
+          "public",
+          "\"public\".\"UserBookmark\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserBookmark.UserBookmark_paperId_fkey",
+    "label": "Add foreign key \"UserBookmark_paperId_fkey\" on \"UserBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserBookmark_paperId_fkey",
+        "table": "UserBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserBookmark_paperId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserBookmark_paperId_fkey",
+          "public",
+          "\"public\".\"UserBookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"UserBookmark_paperId_fkey\" on \"UserBookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserBookmark_paperId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserBookmark\"\nADD CONSTRAINT \"UserBookmark_paperId_fkey\"\nFOREIGN KEY (\"paperId\")\nREFERENCES \"public\".\"Paper\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserBookmark_paperId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "UserBookmark_paperId_fkey",
+          "public",
+          "\"public\".\"UserBookmark\"",
+          "f",
+          "[\"paperId\"]",
+          "\"public\".\"Paper\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WorkspaceInvite.WorkspaceInvite_workspaceId_fkey",
+    "label": "Add foreign key \"WorkspaceInvite_workspaceId_fkey\" on \"WorkspaceInvite\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WorkspaceInvite_workspaceId_fkey",
+        "table": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WorkspaceInvite_workspaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_workspaceId_fkey",
+          "public",
+          "\"public\".\"WorkspaceInvite\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WorkspaceInvite_workspaceId_fkey\" on \"WorkspaceInvite\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WorkspaceInvite_workspaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspaceInvite\"\nADD CONSTRAINT \"WorkspaceInvite_workspaceId_fkey\"\nFOREIGN KEY (\"workspaceId\")\nREFERENCES \"public\".\"Workspace\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WorkspaceInvite_workspaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_workspaceId_fkey",
+          "public",
+          "\"public\".\"WorkspaceInvite\"",
+          "f",
+          "[\"workspaceId\"]",
+          "\"public\".\"Workspace\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WorkspaceInvite.WorkspaceInvite_invitedById_fkey",
+    "label": "Add foreign key \"WorkspaceInvite_invitedById_fkey\" on \"WorkspaceInvite\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WorkspaceInvite_invitedById_fkey",
+        "table": "WorkspaceInvite"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WorkspaceInvite_invitedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_invitedById_fkey",
+          "public",
+          "\"public\".\"WorkspaceInvite\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WorkspaceInvite_invitedById_fkey\" on \"WorkspaceInvite\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WorkspaceInvite_invitedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspaceInvite\"\nADD CONSTRAINT \"WorkspaceInvite_invitedById_fkey\"\nFOREIGN KEY (\"invitedById\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WorkspaceInvite_invitedById_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WorkspaceInvite_invitedById_fkey",
+          "public",
+          "\"public\".\"WorkspaceInvite\"",
+          "f",
+          "[\"invitedById\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WorkspacePaper.WorkspacePaper_workspaceId_fkey",
+    "label": "Add foreign key \"WorkspacePaper_workspaceId_fkey\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WorkspacePaper_workspaceId_fkey",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WorkspacePaper_workspaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspacePaper_workspaceId_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WorkspacePaper_workspaceId_fkey\" on \"WorkspacePaper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WorkspacePaper_workspaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspacePaper\"\nADD CONSTRAINT \"WorkspacePaper_workspaceId_fkey\"\nFOREIGN KEY (\"workspaceId\")\nREFERENCES \"public\".\"Workspace\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WorkspacePaper_workspaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WorkspacePaper_workspaceId_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\"",
+          "f",
+          "[\"workspaceId\"]",
+          "\"public\".\"Workspace\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WorkspacePaper.WorkspacePaper_paperId_fkey",
+    "label": "Add foreign key \"WorkspacePaper_paperId_fkey\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WorkspacePaper_paperId_fkey",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WorkspacePaper_paperId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspacePaper_paperId_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WorkspacePaper_paperId_fkey\" on \"WorkspacePaper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WorkspacePaper_paperId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspacePaper\"\nADD CONSTRAINT \"WorkspacePaper_paperId_fkey\"\nFOREIGN KEY (\"paperId\")\nREFERENCES \"public\".\"Paper\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WorkspacePaper_paperId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WorkspacePaper_paperId_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\"",
+          "f",
+          "[\"paperId\"]",
+          "\"public\".\"Paper\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WorkspacePaper.WorkspacePaper_addedBy_fkey",
+    "label": "Add foreign key \"WorkspacePaper_addedBy_fkey\" on \"WorkspacePaper\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WorkspacePaper_addedBy_fkey",
+        "table": "WorkspacePaper"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WorkspacePaper_addedBy_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WorkspacePaper_addedBy_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WorkspacePaper_addedBy_fkey\" on \"WorkspacePaper\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WorkspacePaper_addedBy_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WorkspacePaper\"\nADD CONSTRAINT \"WorkspacePaper_addedBy_fkey\"\nFOREIGN KEY (\"addedBy\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WorkspacePaper_addedBy_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WorkspacePaper_addedBy_fkey",
+          "public",
+          "\"public\".\"WorkspacePaper\"",
+          "f",
+          "[\"addedBy\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

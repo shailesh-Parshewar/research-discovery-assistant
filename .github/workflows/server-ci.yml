@@ -1,0 +1,50 @@
+name: Server CI
+
+on:
+  push:
+    branches:
+      - server
+  pull_request:
+    branches:
+      - server
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  build:
+    name: Build & Typecheck (Backend)
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      PRISMA_DISABLE_TELEMETRY: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Emit Prisma contract
+        run: npm run contract:emit
+
+      - name: Verify Prisma contract artifacts are up to date
+        run: git diff --exit-code -- src/prisma/contract.json src/prisma/contract.d.ts
+
+      - name: Typecheck and build
+        run: npm run build
