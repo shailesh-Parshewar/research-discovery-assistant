@@ -2,6 +2,7 @@ import { Box, Flex,ScrollArea } from "@chakra-ui/react";
 import { ReactNode } from "react";
 import { NavigationBar } from "./aside";
 import { Breadcrumbs, SearchPapers } from "./(components)/components";
+import { NotificationsPanel } from "./(components)/notifications-panel";
 
 
 const HomeLayout = ({ children }: { children: ReactNode }) => {
@@ -30,12 +31,16 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
           >
             <Flex
               w={"full"}
-              borderWidth={"thin"}
+              borderBottomWidth={"1px"}
+              borderColor={"border"}
+              bg={"bg.panel"}
               justifyContent={"space-between"}
+              alignItems={"center"}
               px={8}
-              py={2}
+              py={2.5}
             >
               <SearchPapers />
+              <NotificationsPanel />
             </Flex>
             <Box flexGrow={1}  bg={"bg.muted"}>
               <Breadcrumbs />
