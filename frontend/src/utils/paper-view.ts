@@ -2,21 +2,44 @@ import type { NormalizedPaper } from "./search.actions";
 
 const ACTIVE_PAPER_VIEW_KEY = "scholarstream:active-paper-view";
 
-export function saveActivePaperForView(paper: NormalizedPaper): void {
+export type PaperViewSource = "search" | "collections" | "workspace";
+
+export type ActivePaperViewState = {
+  paper: NormalizedPaper;
+  sourcePage?: PaperViewSource;
+  query?: string;
+};
+
+export function saveActivePaperForView(
+  paper: NormalizedPaper,
+  context?: { sourcePage?: PaperViewSource; query?: string }
+): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(ACTIVE_PAPER_VIEW_KEY, JSON.stringify(paper));
+    const payload: ActivePaperViewState = {
+      paper,
+      ...(context?.sourcePage ? { sourcePage: context.sourcePage } : {}),
+      ...(context?.query?.trim() ? { query: context.query.trim() } : {}),
+    };
+    window.sessionStorage.setItem(
+      ACTIVE_PAPER_VIEW_KEY,
+      JSON.stringify(payload)
+    );
   } catch {
     // Ignore storage quota errors
   }
 }
 
-export function readActivePaperForView(): NormalizedPaper | null {
+export function readActivePaperForView(): ActivePaperViewState | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.sessionStorage.getItem(ACTIVE_PAPER_VIEW_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as NormalizedPaper;
+    const parsed = JSON.parse(raw) as ActivePaperViewState | NormalizedPaper;
+    if ("paper" in parsed && parsed.paper) {
+      return parsed;
+    }
+    return { paper: parsed as NormalizedPaper };
   } catch {
     return null;
   }

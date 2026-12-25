@@ -436,7 +436,9 @@ export function MyCollectionsView({
                   }}
                   transition="border-color 150ms ease, box-shadow 150ms ease"
                   onClick={() => {
-                    saveActivePaperForView(toNormalizedPaper(item));
+                    saveActivePaperForView(toNormalizedPaper(item), {
+                      sourcePage: "collections",
+                    });
                     router.push(paperHref);
                   }}
                 >
@@ -480,7 +482,9 @@ export function MyCollectionsView({
                         <Link
                           href={item.id ? `/paper?id=${item.id}` : "/paper"}
                           onClick={() =>
-                            saveActivePaperForView(toNormalizedPaper(item))
+                            saveActivePaperForView(toNormalizedPaper(item), {
+                              sourcePage: "collections",
+                            })
                           }
                         >
                           <Box

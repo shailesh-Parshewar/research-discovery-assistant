@@ -7,6 +7,7 @@ import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import {
   lookupPaperApi,
   readActivePaperForView,
+  type PaperViewSource,
 } from "@/utils/paper-view";
 import type { NormalizedPaper } from "@/utils/search.actions";
 import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
@@ -57,6 +58,8 @@ export function PaperDetailView({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [paper, setPaper] = useState<NormalizedPaper | null>(null);
+  const [sourcePage, setSourcePage] = useState<PaperViewSource | null>(null);
+  const [matchedQuery, setMatchedQuery] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
@@ -66,7 +69,8 @@ export function PaperDetailView({
     let active = true;
 
     async function load() {
-      const cached = readActivePaperForView();
+      const cachedState = readActivePaperForView();
+      const cached = cachedState?.paper ?? null;
       if (
         cached &&
         (!initialDoi || cached.doi === initialDoi) &&
@@ -74,6 +78,8 @@ export function PaperDetailView({
       ) {
         if (active) {
           setPaper(cached);
+          setSourcePage(cachedState?.sourcePage ?? null);
+          setMatchedQuery(cachedState?.query ?? null);
           setIsLoading(false);
         }
         return;
@@ -87,8 +93,12 @@ export function PaperDetailView({
         if (active) {
           if (fetched) {
             setPaper(fetched);
+            setSourcePage(cachedState?.sourcePage ?? null);
+            setMatchedQuery(cachedState?.query ?? null);
           } else if (cached) {
             setPaper(cached);
+            setSourcePage(cachedState?.sourcePage ?? null);
+            setMatchedQuery(cachedState?.query ?? null);
           } else {
             setLoadError("Paper metadata could not be found.");
           }
@@ -100,6 +110,8 @@ export function PaperDetailView({
       if (active) {
         if (cached) {
           setPaper(cached);
+          setSourcePage(cachedState?.sourcePage ?? null);
+          setMatchedQuery(cachedState?.query ?? null);
         } else {
           setLoadError(
             "No paper selected. Open a paper from Search & Discovery, My Collections, or a Workspace."
@@ -238,10 +250,20 @@ export function PaperDetailView({
     <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={12}>
       <Stack gap={6}>
         <Flex justify="space-between" align="center" flexWrap="wrap" gap={3}>
-          <Button size="sm" variant="ghost" onClick={() => router.back()}>
-            <LuArrowLeft size={15} />
-            Back
-          </Button>
+          <HStack gap={3} flexWrap="wrap">
+            <Button size="sm" variant="ghost" onClick={() => router.back()}>
+              <LuArrowLeft size={15} />
+              Back
+            </Button>
+            {sourcePage === "search" && matchedQuery ? (
+              <Text fontSize="xs" color="fg.muted">
+                Matched for query:{" "}
+                <Text as="span" fontWeight="semibold" color="fg.default">
+                  &ldquo;{matchedQuery}&rdquo;
+                </Text>
+              </Text>
+            ) : null}
+          </HStack>
 
           <HStack gap={2} flexWrap="wrap">
             {paper.openAccess ? (
@@ -256,7 +278,8 @@ export function PaperDetailView({
                 Open access
               </Badge>
             ) : null}
-            {typeof paper.relevanceScore === "number" &&
+            {sourcePage === "search" &&
+            typeof paper.relevanceScore === "number" &&
             paper.relevanceScore > 0 ? (
               <Badge
                 bg="bg.panel"

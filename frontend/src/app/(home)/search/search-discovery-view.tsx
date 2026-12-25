@@ -844,7 +844,10 @@ export function SearchDiscoveryView({
                       }}
                       transition="border-color 150ms ease, box-shadow 150ms ease"
                       onClick={() => {
-                        saveActivePaperForView(paper);
+                        saveActivePaperForView(paper, {
+                          sourcePage: "search",
+                          query: activeParams?.query,
+                        });
                         router.push(paperHref);
                       }}
                     >
@@ -965,7 +968,12 @@ export function SearchDiscoveryView({
                               ? `/paper?doi=${encodeURIComponent(paper.doi)}`
                               : "/paper"
                           }
-                          onClick={() => saveActivePaperForView(paper)}
+                          onClick={() =>
+                            saveActivePaperForView(paper, {
+                              sourcePage: "search",
+                              query: activeParams?.query,
+                            })
+                          }
                         >
                           <Box
                             as="span"

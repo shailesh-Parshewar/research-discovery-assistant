@@ -2,6 +2,7 @@
 
 import { Can } from "@/components/ui/can";
 import { toaster } from "@/components/ui/toaster";
+import { saveActivePaperForView } from "@/utils/paper-view";
 import { PermissionDeniedError, withPermission } from "@/utils/rbac";
 import type {
   WorkspaceDetail,
@@ -627,6 +628,23 @@ export function WorkspaceDetailView({
                   transition="border-color 150ms ease, box-shadow 150ms ease"
                   onClick={() => {
                     if (item.paperId) {
+                      saveActivePaperForView(
+                        {
+                          source: "openalex",
+                          externalId: `db:${item.paperId}`,
+                          doi: null,
+                          title: item.title,
+                          abstract: null,
+                          authors: [],
+                          publicationYear: null,
+                          venue: null,
+                          url: item.paperUrl ?? null,
+                          pdfUrl: item.pdfUrl ?? null,
+                          citationCount: null,
+                          openAccess: Boolean(item.pdfUrl),
+                        },
+                        { sourcePage: "workspace" }
+                      );
                       router.push(`/paper?id=${item.paperId}`);
                     }
                   }}
@@ -654,7 +672,28 @@ export function WorkspaceDetailView({
                         color="fg.default"
                       >
                         {item.paperId ? (
-                          <Link href={`/paper?id=${item.paperId}`}>
+                          <Link
+                            href={`/paper?id=${item.paperId}`}
+                            onClick={() =>
+                              saveActivePaperForView(
+                                {
+                                  source: "openalex",
+                                  externalId: `db:${item.paperId}`,
+                                  doi: null,
+                                  title: item.title,
+                                  abstract: null,
+                                  authors: [],
+                                  publicationYear: null,
+                                  venue: null,
+                                  url: item.paperUrl ?? null,
+                                  pdfUrl: item.pdfUrl ?? null,
+                                  citationCount: null,
+                                  openAccess: Boolean(item.pdfUrl),
+                                },
+                                { sourcePage: "workspace" }
+                              )
+                            }
+                          >
                             <Box
                               as="span"
                               _hover={{
