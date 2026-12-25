@@ -19,6 +19,7 @@ import {
   Input,
   Stack,
   Text,
+  Textarea,
 } from "@chakra-ui/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -182,14 +183,19 @@ export function AddToWorkspaceModal({
         <Stack gap={4}>
           <Field.Root>
             <Field.Label fontSize="xs" fontWeight="semibold">
-              Citation Note (Optional)
+              Shared Notes (Optional)
             </Field.Label>
-            <Input
+            <Textarea
               size="sm"
+              rows={3}
+              resize="vertical"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Key baseline for literature review"
+              placeholder="e.g. Key baseline for literature review — compare Section 3 methodology."
             />
+            <Field.HelperText fontSize="2xs" color="fg.muted">
+              Shown to workspace members alongside this paper.
+            </Field.HelperText>
           </Field.Root>
 
           {writableWorkspaces.length === 0 ? (
