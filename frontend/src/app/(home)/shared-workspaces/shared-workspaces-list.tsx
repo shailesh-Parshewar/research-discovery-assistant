@@ -1,11 +1,13 @@
 "use client";
 
 import { Can } from "@/components/ui/can";
+import { toaster } from "@/components/ui/toaster";
 import type {
   RecentWorkspace,
   UserWorkspaceMembership,
   WorkspaceInvitationItem,
 } from "@/utils/workspace.actions";
+import { respondToWorkspaceInvite } from "@/utils/workspace.client";
 import {
   Badge,
   Box,
@@ -260,23 +262,48 @@ export function SharedWorkspacesList({
   const pendingCount = invitations.filter((i) => i.status === "pending").length;
 
   const handleInvitationResponse = async (
-    id: number,
-    status: "accepted" | "declined"
+    invitation: WorkspaceInvitationItem,
+    action: "accept" | "decline"
   ) => {
-    setRespondingId(id);
-    try {
-      const res = await fetch(`/api/workspaces/invitations/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ status }),
+    if (!invitation.token) {
+      toaster.create({
+        type: "error",
+        title: "Missing invitation token",
+        description: "Please refresh the page and try again.",
       });
+      return;
+    }
 
+    setRespondingId(invitation.id);
+    try {
+      const result = await respondToWorkspaceInvite(invitation.token, action);
+      if (!result.ok) {
+        toaster.create({
+          type: "error",
+          title: result.error ?? `Failed to ${action} invitation`,
+        });
+        return;
+      }
+
+      const nextStatus = action === "accept" ? "accepted" : "declined";
       setInvitations((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, status } : item))
+        prev.map((item) =>
+          item.id === invitation.id ? { ...item, status: nextStatus } : item
+        )
       );
 
-      if (res.ok && status === "accepted") {
+      toaster.create({
+        type: "success",
+        title:
+          action === "accept" ? "Invitation accepted" : "Invitation declined",
+        description:
+          invitation.workspaceName ??
+          (invitation.workspaceId
+            ? `Workspace #${invitation.workspaceId}`
+            : undefined),
+      });
+
+      if (action === "accept") {
         router.refresh();
       }
     } finally {
@@ -501,10 +528,14 @@ export function SharedWorkspacesList({
                         fontWeight="semibold"
                         color="fg.default"
                       >
-                        {invitation.workspaceName}
+                        {invitation.workspaceName ??
+                          (invitation.workspaceId
+                            ? `Workspace #${invitation.workspaceId}`
+                            : "Shared Workspace")}
                       </Text>
                       <Text fontSize="xs" color="fg.muted" mt={0.5}>
-                        Invited by {invitation.invitedByName}
+                        Invited by{" "}
+                        {invitation.invitedByName ?? "Workspace owner"}
                         {typeof invitation.memberCount === "number"
                           ? ` · ${invitation.memberCount} members`
                           : ""}
@@ -520,10 +551,7 @@ export function SharedWorkspacesList({
                         variant="outline"
                         disabled={respondingId === invitation.id}
                         onClick={() =>
-                          void handleInvitationResponse(
-                            invitation.id,
-                            "declined"
-                          )
+                          void handleInvitationResponse(invitation, "decline")
                         }
                       >
                         Decline
@@ -533,10 +561,7 @@ export function SharedWorkspacesList({
                         variant="solid"
                         loading={respondingId === invitation.id}
                         onClick={() =>
-                          void handleInvitationResponse(
-                            invitation.id,
-                            "accepted"
-                          )
+                          void handleInvitationResponse(invitation, "accept")
                         }
                       >
                         Accept
