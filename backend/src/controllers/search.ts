@@ -11,7 +11,8 @@ import type {
   AggregatedSearchResponse,
   NormalizedPaper,
 } from "../services/types";
-import { createSearchHistory } from "./db.utils";
+import type { AuthenticatedRequestHandler } from "../utils/jwt";
+import { createSearchHistory, getSearchHistoryForUser } from "./db.utils";
 
 const DEFAULT_LIMIT_PER_DATABASE = 10;
 
@@ -200,6 +201,26 @@ export const search: AuthenticatedValidatedRequestHandler<
     });
   } catch (error) {
     console.log("Error : ", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const getSearchHistory: AuthenticatedRequestHandler = async (
+  req,
+  res
+) => {
+  try {
+    const user = res.locals.user;
+    const rawLimit = Number(req.query["limit"]);
+    const limit =
+      Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 100
+        ? rawLimit
+        : 25;
+
+    const history = await getSearchHistoryForUser(user.userId, limit);
+    return res.status(200).json({ message: "ok", data: history });
+  } catch (error) {
+    console.log("Error (getSearchHistory):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };

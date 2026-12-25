@@ -79,6 +79,15 @@ export const createSearchHistory = async (input: CreateSearchHistoryInput) =>
     resultCount: input.resultCount,
   });
 
+/**
+ * Fetches recent search history rows for a user, ordered newest first.
+ */
+export const getSearchHistoryForUser = async (userId: number, limit = 25) =>
+  await SearchHistory.where({ userId })
+    .orderBy((h) => h.createdAt.desc())
+    .limit(limit)
+    .all();
+
 export type NotificationTypeValue =
   | "workspace_invite"
   | "workspace_accepted"

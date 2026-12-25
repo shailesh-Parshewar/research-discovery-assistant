@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   planResearchQueries: vi.fn(),
   searchAllDatabases: vi.fn(),
   searchHistoryCreate: vi.fn(),
+  searchHistoryAll: vi.fn(),
   embedText: vi.fn(),
   searchIndexedPapers: vi.fn(),
   indexAndScorePapers: vi.fn(),
@@ -29,6 +30,11 @@ vi.mock("../../src/prisma/db", () => ({
         },
         SearchHistory: {
           create: mocks.searchHistoryCreate,
+          where: () => ({
+            orderBy: () => ({
+              limit: () => ({ all: mocks.searchHistoryAll }),
+            }),
+          }),
         },
       },
     },
@@ -314,5 +320,26 @@ describe("POST /search", () => {
       filtersJson: { limit: 5, searchMode: "keyword" },
       resultCount: 1,
     });
+  });
+
+  it("GET /search/history returns recent queries for authenticated user", async () => {
+    mocks.searchHistoryAll.mockResolvedValueOnce([
+      {
+        id: 1,
+        userId: 5,
+        queryText: "retrieval augmented generation",
+        filtersJson: { searchMode: "semantic" },
+        resultCount: 8,
+        createdAt: new Date("2026-12-25T10:00:00.000Z"),
+      },
+    ]);
+
+    const res = await request(app)
+      .get("/search/history?limit=10")
+      .set("Cookie", [signTestCookie()]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0]?.queryText).toBe("retrieval augmented generation");
   });
 });
