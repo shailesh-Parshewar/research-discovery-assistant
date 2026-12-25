@@ -53,7 +53,11 @@ describe("searchPapersApi", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await searchPapersApi({ query: "rag", openAccessOnly: true });
+    const res = await searchPapersApi({
+      query: "rag",
+      openAccessOnly: true,
+      searchMode: "keyword",
+    });
     expect(res.totalUnique).toBe(1);
     expect(res.papers[0]?.title).toBe("RAG Paper");
     expect(fetchMock).toHaveBeenCalledWith(
@@ -61,8 +65,52 @@ describe("searchPapersApi", () => {
       expect.objectContaining({
         method: "POST",
         credentials: "include",
+        body: JSON.stringify({
+          query: "rag",
+          openAccessOnly: true,
+          searchMode: "keyword",
+        }),
       })
     );
+  });
+
+  it("preserves cachedCount and relevanceScore from local index responses", async () => {
+    const payload = {
+      query: "gnn",
+      totalUnique: 1,
+      cachedCount: 1,
+      papers: [
+        {
+          source: "openalex" as const,
+          externalId: "W9",
+          doi: "10.1000/gnn",
+          title: "Graph Neural Networks",
+          abstract: null,
+          authors: ["Alice"],
+          publicationYear: 2024,
+          venue: "ICML",
+          url: "https://doi.org/10.1000/gnn",
+          pdfUrl: null,
+          citationCount: 15,
+          openAccess: true,
+          relevanceScore: 0.91,
+        },
+      ],
+      sources: [],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message: "ok", data: payload }), {
+          status: 200,
+        })
+      )
+    );
+
+    const res = await searchPapersApi({ query: "gnn", searchMode: "semantic" });
+    expect(res.cachedCount).toBe(1);
+    expect(res.papers[0]?.relevanceScore).toBe(0.91);
   });
 
   it("throws server error message on non-OK response", async () => {
