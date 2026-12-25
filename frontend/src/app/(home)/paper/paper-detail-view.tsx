@@ -5,6 +5,7 @@ import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import {
+  fetchPaperRelevanceApi,
   lookupPaperApi,
   readActivePaperForView,
   type PaperViewSource,
@@ -23,7 +24,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -35,6 +36,7 @@ import {
   LuCopy,
   LuFolderPlus,
   LuSlidersVertical,
+  LuSparkles,
 } from "react-icons/lu";
 
 function buildCitationText(paper: NormalizedPaper): string {
@@ -64,6 +66,31 @@ export function PaperDetailView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+
+  const shouldExplainRelevance = Boolean(
+    paper && sourcePage === "search" && matchedQuery
+  );
+
+  const relevanceQuery = useQuery({
+    queryKey: [
+      "paper-relevance",
+      paper?.doi ?? paper?.externalId ?? paper?.title ?? "",
+      matchedQuery ?? "",
+    ],
+    queryFn: () =>
+      fetchPaperRelevanceApi({
+        query: matchedQuery!,
+        doi: paper!.doi,
+        title: paper!.title,
+        abstract: paper!.abstract,
+        venue: paper!.venue,
+        url: paper!.url,
+        pdfUrl: paper!.pdfUrl,
+      }),
+    enabled: shouldExplainRelevance,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
 
   useEffect(() => {
     let active = true;
@@ -407,6 +434,90 @@ export function PaperDetailView({
         {/* Abstract & Metadata Grid */}
         <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6} alignItems="start">
           <Stack gridColumn={{ lg: "span 2" }} gap={6}>
+            {shouldExplainRelevance ? (
+              <Box
+                layerStyle="surface"
+                p={6}
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="accent.muted"
+              >
+                <Flex
+                  justify="space-between"
+                  align="center"
+                  gap={2}
+                  mb={3}
+                  flexWrap="wrap"
+                >
+                  <HStack gap={2.5}>
+                    <Flex
+                      boxSize={8}
+                      borderRadius="control"
+                      align="center"
+                      justify="center"
+                      bg="accent.subtle"
+                      color="accent"
+                    >
+                      <LuSparkles size={16} />
+                    </Flex>
+                    <Heading size="md" color="fg.default">
+                      Why this paper is relevant
+                    </Heading>
+                  </HStack>
+
+                  {relevanceQuery.data ? (
+                    <Badge
+                      bg="bg.subtle"
+                      color="fg.muted"
+                      borderRadius="control"
+                      px={2}
+                      py={0.5}
+                      fontSize="2xs"
+                    >
+                      {relevanceQuery.data.probedSource === "metadata"
+                        ? "Metadata analysis"
+                        : `${relevanceQuery.data.probedSource.toUpperCase()} probed`}
+                    </Badge>
+                  ) : null}
+                </Flex>
+
+                {relevanceQuery.isLoading ? (
+                  <Stack gap={2.5}>
+                    <Text fontSize="xs" color="fg.muted">
+                      Probing paper contents against &ldquo;{matchedQuery}&rdquo;...
+                    </Text>
+                    <Skeleton height="16px" width="92%" />
+                    <Skeleton height="16px" width="75%" />
+                  </Stack>
+                ) : relevanceQuery.isError ? (
+                  <Text fontSize="xs" color="fg.muted">
+                    Relevance summary is temporarily unavailable for this paper.
+                  </Text>
+                ) : relevanceQuery.data ? (
+                  <Stack gap={3}>
+                    <Text fontSize="sm" color="fg.default" lineHeight="tall">
+                      {relevanceQuery.data.summary}
+                    </Text>
+                    {relevanceQuery.data.keyPoints.length > 0 ? (
+                      <Stack gap={1.5} pl={4} as="ul" listStyleType="disc">
+                        {relevanceQuery.data.keyPoints.map((point, idx) => (
+                          <Box
+                            as="li"
+                            key={idx}
+                            fontSize="xs"
+                            color="fg.muted"
+                            lineHeight="tall"
+                          >
+                            {point}
+                          </Box>
+                        ))}
+                      </Stack>
+                    ) : null}
+                  </Stack>
+                ) : null}
+              </Box>
+            ) : null}
+
             <Box
               layerStyle="surface"
               p={6}

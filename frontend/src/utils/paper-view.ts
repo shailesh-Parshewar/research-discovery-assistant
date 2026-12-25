@@ -73,3 +73,41 @@ export async function lookupPaperApi(params: {
     return null;
   }
 }
+
+export type PaperRelevanceExplanation = {
+  summary: string;
+  keyPoints: string[];
+  probedSource: string;
+  usedLlm: boolean;
+  cached?: boolean;
+};
+
+export async function fetchPaperRelevanceApi(params: {
+  query: string;
+  doi?: string | null;
+  title: string;
+  abstract?: string | null;
+  venue?: string | null;
+  url?: string | null;
+  pdfUrl?: string | null;
+}): Promise<PaperRelevanceExplanation> {
+  const res = await fetch("/api/papers/relevance", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(params),
+  });
+
+  const payload = (await res.json().catch(() => null)) as {
+    data?: PaperRelevanceExplanation;
+    error?: string;
+  } | null;
+
+  if (!res.ok || !payload?.data) {
+    throw new Error(
+      payload?.error || "Unable to analyze paper relevance right now."
+    );
+  }
+
+  return payload.data;
+}
