@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type {
   addWorkspacePaperSchema,
   createWorkspaceSchema,
+  inviteMembersSchema,
   stageCitationSchema,
 } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
@@ -16,6 +17,7 @@ import {
   getWorkspacesFromUser,
   getWorkspaceWithName,
   stageCitationInWorkspaceDb,
+  Workspace,
   WorkspaceInvite,
 } from "./db.utils";
 
@@ -321,6 +323,104 @@ export const declineWorkspaceInvite: AuthenticatedRequestHandler = async (
     });
   } catch (error) {
     console.log("Error (declineWorkspaceInvite):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const inviteWorkspaceMembers: AuthenticatedValidatedRequestHandler<
+  typeof inviteMembersSchema
+> = async (req, res) => {
+  try {
+    const user = res.locals.user;
+    const workspaceId = Number(req.params.id);
+    if (!Number.isInteger(workspaceId) || workspaceId <= 0) {
+      return res.status(400).json({ error: "Invalid workspace id" });
+    }
+
+    const membership = await getWorkspaceMembership(workspaceId, user.userId);
+    if (!membership) {
+      return res.status(404).json({ error: "Workspace not found" });
+    }
+    if (membership.role.toLowerCase() !== "owner") {
+      return res
+        .status(403)
+        .json({ error: "Only workspace owners can invite new members" });
+    }
+
+    const workspace = await Workspace.whereUnique({ id: workspaceId }).first();
+    if (!workspace) {
+      return res.status(404).json({ error: "Workspace not found" });
+    }
+
+    const uniqueEmails = Array.from(
+      new Set(req.body.inviteEmails.map((e) => e.trim().toLowerCase()))
+    );
+    const invited: string[] = [];
+    const skipped: string[] = [];
+
+    await db.transaction(async (tx) => {
+      for (const invitedEmail of uniqueEmails) {
+        const invitedUser = await tx.orm.public.User.whereUnique({
+          email: invitedEmail,
+        }).first();
+
+        if (invitedUser) {
+          const existingMember = await tx.orm.public.WorkspaceMember.where({
+            workSpaceId: workspaceId,
+            userId: invitedUser.id,
+          }).first();
+          if (existingMember) {
+            skipped.push(invitedEmail);
+            continue;
+          }
+        }
+
+        const existingInvite = await tx.orm.public.WorkspaceInvite.where({
+          workspaceId,
+          invitedEmail,
+          status: "pending",
+        }).first();
+        if (existingInvite) {
+          skipped.push(invitedEmail);
+          continue;
+        }
+
+        const token = crypto.randomUUID();
+        await tx.orm.public.WorkspaceInvite.create({
+          workspaceId,
+          invitedById: user.userId,
+          invitedEmail,
+          token,
+          role: "viewer",
+          status: "pending",
+        });
+
+        if (invitedUser) {
+          await tx.orm.public.Notification.create({
+            userId: invitedUser.id,
+            type: "workspace_invite",
+            status: "unread",
+            title: `Workspace invite: ${workspace.name}`,
+            message: `${user.username} invited you to join "${workspace.name}".`,
+            link: "/shared-workspaces",
+            metadata: {
+              workspaceId,
+              workspaceName: workspace.name,
+              inviteToken: token,
+            } as never,
+          });
+        }
+
+        invited.push(invitedEmail);
+      }
+    });
+
+    return res.status(200).json({
+      message: "ok",
+      data: { invited, skipped },
+    });
+  } catch (error) {
+    console.log("Error (inviteWorkspaceMembers):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };

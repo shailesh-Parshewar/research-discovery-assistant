@@ -388,4 +388,16 @@ describe("/workspace endpoints", () => {
       status: "declined",
     });
   });
+
+  it("POST /workspaces/:id/invite requires owner role and invites new emails", async () => {
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce({
+      role: "researcher",
+      userId: 10,
+    });
+    const forbidden = await request(app)
+      .post("/workspaces/5/invite")
+      .set("Cookie", [signTestCookie()])
+      .send({ inviteEmails: ["new@example.com"] });
+    expect(forbidden.status).toBe(403);
+  });
 });

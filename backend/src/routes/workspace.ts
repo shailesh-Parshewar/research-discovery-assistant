@@ -7,10 +7,12 @@ import {
   getPendingWorkspaceInvitations,
   getWorkspaceDetail,
   getWorkspaceList,
+  inviteWorkspaceMembers,
   stageWorkspaceCitation,
 } from "../controllers/workspace";
 import {
   addWorkspacePaperSchema,
+  inviteMembersSchema,
   stageCitationSchema,
 } from "../middleware/schema";
 import { validateBody } from "../middleware/validateBodySchema";
@@ -44,6 +46,12 @@ workspaceRouter.post(
   verifyAuthToken,
   validateBody(stageCitationSchema),
   stageWorkspaceCitation
+);
+workspaceRouter.post(
+  "/:id/invite",
+  verifyAuthToken,
+  validateBody(inviteMembersSchema),
+  inviteWorkspaceMembers
 );
 
 export default workspaceRouter;
