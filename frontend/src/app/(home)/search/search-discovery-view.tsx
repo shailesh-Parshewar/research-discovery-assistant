@@ -60,7 +60,9 @@ export function SearchDiscoveryView({
   const { activeParams, submitSearch, data, error, isLoading, isFetching } =
     usePaperSearch();
 
-  const [searchMode, setSearchMode] = useState<SearchMode>("semantic");
+  const [searchMode, setSearchMode] = useState<SearchMode>(
+    activeParams?.searchMode ?? "semantic"
+  );
   const [openAccessOnly, setOpenAccessOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
@@ -155,22 +157,40 @@ export function SearchDiscoveryView({
     sortBy,
   ]);
 
-  const handleApplyServerFilters = () => {
-    const query = activeParams?.query?.trim();
-    if (!query) return;
+  useEffect(() => {
+    if (activeParams?.searchMode) {
+      setSearchMode(activeParams.searchMode);
+    }
+  }, [activeParams?.searchMode]);
 
+  const buildSearchPayload = (query: string, mode: SearchMode) => {
     const parsedFrom = fromYear ? Number(fromYear) : undefined;
     const parsedTo = toYear ? Number(toYear) : undefined;
 
-    submitSearch({
+    return {
       query,
+      searchMode: mode,
       ...(openAccessOnly ? { openAccessOnly: true } : {}),
       ...(parsedFrom && !Number.isNaN(parsedFrom)
         ? { fromYear: parsedFrom }
         : {}),
       ...(parsedTo && !Number.isNaN(parsedTo) ? { toYear: parsedTo } : {}),
       ...(selectedSources.length > 0 ? { databases: selectedSources } : {}),
-    });
+    };
+  };
+
+  const handleApplyServerFilters = () => {
+    const query = activeParams?.query?.trim();
+    if (!query) return;
+
+    submitSearch(buildSearchPayload(query, searchMode));
+  };
+
+  const handleSearchModeChange = (mode: SearchMode) => {
+    setSearchMode(mode);
+    const query = activeParams?.query?.trim();
+    if (!query || mode === (activeParams?.searchMode ?? "semantic")) return;
+    submitSearch(buildSearchPayload(query, mode));
   };
 
   const handleResetFilters = () => {
@@ -369,7 +389,7 @@ export function SearchDiscoveryView({
                       <Box asChild key={mode} flex={1}>
                         <button
                           type="button"
-                          onClick={() => setSearchMode(mode)}
+                          onClick={() => handleSearchModeChange(mode)}
                           aria-pressed={isSelected}
                           style={{
                             display: "inline-flex",
