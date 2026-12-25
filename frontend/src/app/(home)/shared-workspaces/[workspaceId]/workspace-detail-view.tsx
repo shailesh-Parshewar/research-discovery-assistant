@@ -18,6 +18,7 @@ import {
   Heading,
   HStack,
   Input,
+  ScrollArea,
   SimpleGrid,
   Stack,
   Text,
@@ -32,6 +33,7 @@ import {
   LuCirclePlus,
   LuFolder,
   LuUsers,
+  LuX,
 } from "react-icons/lu";
 
 function getInitials(name: string): string {
@@ -374,47 +376,11 @@ export function WorkspaceDetailView({
               size="sm"
               variant="outline"
               w="full"
-              onClick={() => setShowInviteForm((prev) => !prev)}
+              onClick={() => setShowInviteForm(true)}
             >
               <LuUsers size={15} />
-              {showInviteForm ? "Close Invite Form" : "Manage Members"}
+              Manage Members
             </Button>
-
-            {showInviteForm ? (
-              <Box
-                mt={3}
-                p={3}
-                borderRadius="control"
-                bg="bg.canvas"
-                borderWidth="1px"
-                borderColor="border"
-              >
-                <form onSubmit={(e) => void handleInviteMembers(e)}>
-                  <Stack gap={2.5}>
-                    <Field.Root>
-                      <Field.Label fontSize="xs" fontWeight="semibold">
-                        Invite by Email
-                      </Field.Label>
-                      <Input
-                        size="sm"
-                        required
-                        value={inviteEmailsInput}
-                        onChange={(e) => setInviteEmailsInput(e.target.value)}
-                        placeholder="alice@uni.edu, bob@lab.org"
-                      />
-                    </Field.Root>
-                    <Button
-                      type="submit"
-                      size="xs"
-                      variant="solid"
-                      loading={isInviting}
-                    >
-                      Send Invitations
-                    </Button>
-                  </Stack>
-                </form>
-              </Box>
-            ) : null}
           </Can>
         </Box>
       </SimpleGrid>
@@ -642,6 +608,198 @@ export function WorkspaceDetailView({
           </Stack>
         )}
       </Box>
+
+      {showInviteForm ? (
+        <Flex
+          position="fixed"
+          inset={0}
+          zIndex={60}
+          bg="blackAlpha.600"
+          align="center"
+          justify="center"
+          p={4}
+          onClick={() => setShowInviteForm(false)}
+        >
+          <Box
+            layerStyle="surface"
+            bg="bg.panel"
+            w="full"
+            maxW="lg"
+            p={6}
+            borderWidth="1px"
+            borderColor="border"
+            boxShadow="elevated"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Flex justify="space-between" align="start" gap={3} mb={5}>
+              <HStack gap={3}>
+                <Flex
+                  boxSize={10}
+                  borderRadius="control"
+                  align="center"
+                  justify="center"
+                  bg="accent.subtle"
+                  color="accent"
+                  flexShrink={0}
+                >
+                  <LuUsers size={18} />
+                </Flex>
+                <Box>
+                  <Heading size="md" color="fg.default">
+                    Manage Team Members
+                  </Heading>
+                  <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                    {workspace.name} · {members.length} member
+                    {members.length === 1 ? "" : "s"}
+                  </Text>
+                </Box>
+              </HStack>
+
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Close modal"
+                onClick={() => setShowInviteForm(false)}
+              >
+                <LuX size={16} />
+              </Button>
+            </Flex>
+
+            <Stack gap={5}>
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.muted"
+                  textTransform="uppercase"
+                  letterSpacing="wider"
+                  mb={2}
+                >
+                  Current Members
+                </Text>
+                <ScrollArea.Root
+                  maxH="200px"
+                  borderRadius="control"
+                  borderWidth="1px"
+                  borderColor="border"
+                  bg="bg.canvas"
+                >
+                  <ScrollArea.Viewport p={3}>
+                    <ScrollArea.Content>
+                      <Stack gap={2.5}>
+                        {members.map((member) => (
+                          <Flex
+                            key={`modal-member-${member.id}`}
+                            justify="space-between"
+                            align="center"
+                            gap={3}
+                          >
+                            <HStack gap={2.5}>
+                              <Flex
+                                boxSize={7}
+                                borderRadius="full"
+                                align="center"
+                                justify="center"
+                                bg="warning.subtle"
+                                color="warning"
+                                fontSize="2xs"
+                                fontWeight="semibold"
+                              >
+                                {getInitials(member.username)}
+                              </Flex>
+                              <Box>
+                                <Text
+                                  fontSize="xs"
+                                  fontWeight="semibold"
+                                  color="fg.default"
+                                >
+                                  {member.username}
+                                </Text>
+                                {member.email ? (
+                                  <Text fontSize="2xs" color="fg.muted">
+                                    {member.email}
+                                  </Text>
+                                ) : null}
+                              </Box>
+                            </HStack>
+                            <Badge
+                              bg="bg.subtle"
+                              color="fg.muted"
+                              borderRadius="control"
+                              px={2}
+                              py={0.5}
+                              fontSize="2xs"
+                            >
+                              {member.role}
+                            </Badge>
+                          </Flex>
+                        ))}
+                      </Stack>
+                    </ScrollArea.Content>
+                  </ScrollArea.Viewport>
+                  <ScrollArea.Scrollbar orientation="vertical">
+                    <ScrollArea.Thumb />
+                  </ScrollArea.Scrollbar>
+                </ScrollArea.Root>
+              </Box>
+
+              <form onSubmit={(e) => void handleInviteMembers(e)}>
+                <Stack gap={3}>
+                  <Flex justify="space-between" align="center">
+                    <Text
+                      fontSize="xs"
+                      fontWeight="semibold"
+                      color="fg.default"
+                    >
+                      Invite New Members
+                    </Text>
+                    <Badge
+                      bg="accent.subtle"
+                      color="accent"
+                      borderRadius="control"
+                      px={2}
+                      py={0.5}
+                      fontSize="2xs"
+                    >
+                      Viewer role
+                    </Badge>
+                  </Flex>
+                  <Field.Root>
+                    <Input
+                      size="sm"
+                      required
+                      value={inviteEmailsInput}
+                      onChange={(e) => setInviteEmailsInput(e.target.value)}
+                      placeholder="alice@uni.edu, bob@lab.org"
+                    />
+                    <Field.HelperText fontSize="2xs" color="fg.muted">
+                      Enter one or more comma-separated email addresses.
+                    </Field.HelperText>
+                  </Field.Root>
+                  <Flex justify="flex-end" gap={2} pt={1}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowInviteForm(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="solid"
+                      loading={isInviting}
+                    >
+                      Send Invitations
+                    </Button>
+                  </Flex>
+                </Stack>
+              </form>
+            </Stack>
+          </Box>
+        </Flex>
+      ) : null}
     </Stack>
   );
 }
