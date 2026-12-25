@@ -10,7 +10,9 @@ import type {
 } from "@/utils/workspace.actions";
 import {
   inviteMembersToWorkspace,
+  removeWorkspaceMember,
   stageCitationInWorkspace,
+  updateWorkspaceMemberRole,
   type StagedCitationItem,
 } from "@/utils/workspace.client";
 import {
@@ -21,7 +23,9 @@ import {
   Flex,
   Heading,
   HStack,
+  IconButton,
   Input,
+  NativeSelect,
   ScrollArea,
   SimpleGrid,
   Stack,
@@ -36,6 +40,7 @@ import {
   LuBookOpen,
   LuCirclePlus,
   LuFolder,
+  LuTrash2,
   LuUsers,
   LuX,
 } from "react-icons/lu";
@@ -146,14 +151,75 @@ export function WorkspaceDetailView({
   const [isSaving, setIsSaving] = useState(false);
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmailsInput, setInviteEmailsInput] = useState("");
+  const [inviteRole, setInviteRole] = useState<"viewer" | "researcher">(
+    "viewer"
+  );
   const [isInviting, setIsInviting] = useState(false);
+  const [members, setMembers] = useState(workspace.members ?? []);
+  const [updatingMemberId, setUpdatingMemberId] = useState<number | null>(null);
 
   const papers = workspace.papers ?? [];
-  const members = workspace.members ?? [];
   const mergedResources = useMemo(
     () => mergeWorkspaceResources(citations, papers),
     [citations, papers]
   );
+
+  const handleMemberRoleChange = async (
+    memberId: number,
+    nextRole: "viewer" | "researcher"
+  ) => {
+    setUpdatingMemberId(memberId);
+    try {
+      const res = await updateWorkspaceMemberRole(
+        workspace.id,
+        memberId,
+        nextRole
+      );
+      if (!res.ok) {
+        toaster.create({
+          type: "error",
+          title: "Could not update role",
+          description: res.error ?? "Please try again.",
+        });
+        return;
+      }
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? { ...m, role: nextRole } : m))
+      );
+      router.refresh();
+      toaster.create({
+        type: "success",
+        title: "Member role updated",
+        description: `Role changed to ${nextRole}.`,
+      });
+    } finally {
+      setUpdatingMemberId(null);
+    }
+  };
+
+  const handleRemoveMember = async (memberId: number, username: string) => {
+    setUpdatingMemberId(memberId);
+    try {
+      const res = await removeWorkspaceMember(workspace.id, memberId);
+      if (!res.ok) {
+        toaster.create({
+          type: "error",
+          title: "Could not remove member",
+          description: res.error ?? "Please try again.",
+        });
+        return;
+      }
+      setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      router.refresh();
+      toaster.create({
+        type: "success",
+        title: "Member removed",
+        description: `${username} has been removed from this workspace.`,
+      });
+    } finally {
+      setUpdatingMemberId(null);
+    }
+  };
 
   const handleInviteMembers = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,7 +234,7 @@ export function WorkspaceDetailView({
       const guardedInvite = withPermission(
         workspace.role,
         "members:manage",
-        () => inviteMembersToWorkspace(workspace.id, emails),
+        () => inviteMembersToWorkspace(workspace.id, emails, inviteRole),
         {
           onDenied: (err) => {
             toaster.create({
@@ -861,16 +927,55 @@ export function WorkspaceDetailView({
                                 ) : null}
                               </Box>
                             </HStack>
-                            <Badge
-                              bg="bg.subtle"
-                              color="fg.muted"
-                              borderRadius="control"
-                              px={2}
-                              py={0.5}
-                              fontSize="2xs"
-                            >
-                              {member.role}
-                            </Badge>
+                            {member.role.toLowerCase() === "owner" ? (
+                              <Badge
+                                bg="accent.subtle"
+                                color="accent"
+                                borderRadius="control"
+                                px={2}
+                                py={0.5}
+                                fontSize="2xs"
+                              >
+                                owner
+                              </Badge>
+                            ) : (
+                              <HStack gap={1.5}>
+                                <NativeSelect.Root size="xs" w="110px">
+                                  <NativeSelect.Field
+                                    aria-label={`Role for ${member.username}`}
+                                    value={member.role.toLowerCase()}
+                                    disabled={updatingMemberId === member.id}
+                                    onChange={(e) =>
+                                      void handleMemberRoleChange(
+                                        member.id,
+                                        e.target.value as
+                                          | "viewer"
+                                          | "researcher"
+                                      )
+                                    }
+                                  >
+                                    <option value="viewer">Viewer</option>
+                                    <option value="researcher">Researcher</option>
+                                  </NativeSelect.Field>
+                                  <NativeSelect.Indicator />
+                                </NativeSelect.Root>
+                                <IconButton
+                                  size="xs"
+                                  variant="ghost"
+                                  color="fg.error"
+                                  aria-label={`Remove ${member.username}`}
+                                  loading={updatingMemberId === member.id}
+                                  onClick={() =>
+                                    void handleRemoveMember(
+                                      member.id,
+                                      member.username
+                                    )
+                                  }
+                                >
+                                  <LuTrash2 size={13} />
+                                </IconButton>
+                              </HStack>
+                            )}
                           </Flex>
                         ))}
                       </Stack>
@@ -892,16 +997,21 @@ export function WorkspaceDetailView({
                     >
                       Invite New Members
                     </Text>
-                    <Badge
-                      bg="accent.subtle"
-                      color="accent"
-                      borderRadius="control"
-                      px={2}
-                      py={0.5}
-                      fontSize="2xs"
-                    >
-                      Viewer role
-                    </Badge>
+                    <NativeSelect.Root size="xs" w="130px">
+                      <NativeSelect.Field
+                        aria-label="Invited member role"
+                        value={inviteRole}
+                        onChange={(e) =>
+                          setInviteRole(
+                            e.target.value as "viewer" | "researcher"
+                          )
+                        }
+                      >
+                        <option value="viewer">Viewer role</option>
+                        <option value="researcher">Researcher role</option>
+                      </NativeSelect.Field>
+                      <NativeSelect.Indicator />
+                    </NativeSelect.Root>
                   </Flex>
                   <Field.Root>
                     <Input

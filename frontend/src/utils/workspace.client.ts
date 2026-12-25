@@ -137,11 +137,13 @@ export async function respondToWorkspaceInvite(
  */
 export async function inviteMembersToWorkspace(
   workspaceId: number,
-  inviteEmails: string[]
+  inviteEmails: string[],
+  role: "viewer" | "researcher" = "viewer"
 ): Promise<{
   ok: boolean;
   invited?: string[];
   skipped?: string[];
+  role?: "viewer" | "researcher";
   error?: string;
 }> {
   try {
@@ -149,10 +151,14 @@ export async function inviteMembersToWorkspace(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ inviteEmails }),
+      body: JSON.stringify({ inviteEmails, role }),
     });
     const payload = (await res.json().catch(() => null)) as {
-      data?: { invited?: string[]; skipped?: string[] };
+      data?: {
+        invited?: string[];
+        skipped?: string[];
+        role?: "viewer" | "researcher";
+      };
       error?: string;
     } | null;
 
@@ -167,8 +173,72 @@ export async function inviteMembersToWorkspace(
       ok: true,
       invited: payload?.data?.invited ?? [],
       skipped: payload?.data?.skipped ?? [],
+      role: payload?.data?.role ?? role,
     };
   } catch {
     return { ok: false, error: "Network error while sending invitations." };
+  }
+}
+
+/**
+ * Updates a non-owner member's role via `PATCH /api/workspaces/:id/members/:memberId`.
+ */
+export async function updateWorkspaceMemberRole(
+  workspaceId: number,
+  memberId: number,
+  role: "viewer" | "researcher"
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      `/api/workspaces/${workspaceId}/members/${memberId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ role }),
+      }
+    );
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      return {
+        ok: false,
+        error: payload?.error || "Failed to update member role.",
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error while updating member role." };
+  }
+}
+
+/**
+ * Removes a non-owner member via `DELETE /api/workspaces/:id/members/:memberId`.
+ */
+export async function removeWorkspaceMember(
+  workspaceId: number,
+  memberId: number
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      `/api/workspaces/${workspaceId}/members/${memberId}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      }
+    );
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      return {
+        ok: false,
+        error: payload?.error || "Failed to remove member.",
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error while removing member." };
   }
 }
