@@ -27,6 +27,7 @@ import {
   LuArrowUpRight,
   LuBookmark,
   LuBookOpen,
+  LuCheck,
   LuFilter,
   LuFolderPlus,
   LuSearch,
@@ -671,26 +672,46 @@ export function SearchDiscoveryView({
                         flexWrap="wrap"
                       >
                         <HStack gap={2} flexWrap="wrap">
-                          <Box
-                            as="label"
-                            display="inline-flex"
-                            alignItems="center"
-                            cursor={selectionDisabled ? "not-allowed" : "pointer"}
-                            title={
-                              !targetUrl
-                                ? "No URL available for comparison"
-                                : selectionDisabled
-                                  ? "Maximum 2 papers can be compared"
-                                  : "Select paper for comparison"
-                            }
-                          >
-                            <input
-                              type="checkbox"
+                          <Box asChild>
+                            <button
+                              type="button"
                               aria-label={`Select ${paper.title} for comparison`}
-                              checked={isSelected}
+                              aria-pressed={isSelected}
                               disabled={selectionDisabled}
-                              onChange={() => toggleSelectPaper(paper)}
-                            />
+                              onClick={() => toggleSelectPaper(paper)}
+                              title={
+                                !targetUrl
+                                  ? "No URL available for comparison"
+                                  : selectionDisabled
+                                    ? "Maximum 2 papers can be compared"
+                                    : isSelected
+                                      ? "Remove from comparison"
+                                      : "Select paper for comparison"
+                              }
+                              style={{
+                                width: "20px",
+                                height: "20px",
+                                borderRadius: "5px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: 0,
+                                cursor: selectionDisabled
+                                  ? "not-allowed"
+                                  : "pointer",
+                                opacity: selectionDisabled ? 0.45 : 1,
+                                border: isSelected
+                                  ? "1.5px solid #548C72"
+                                  : "1.5px solid #9AA9BA",
+                                backgroundColor: isSelected
+                                  ? "#548C72"
+                                  : "transparent",
+                                color: "#FFFFFF",
+                                transition: "all 150ms ease",
+                              }}
+                            >
+                              {isSelected ? <LuCheck size={13} /> : null}
+                            </button>
                           </Box>
                           <Text fontSize="xs" fontWeight="medium" color="fg.muted">
                             {paper.venue || paper.source}

@@ -196,6 +196,24 @@ export function PaperComparisonView() {
         : null
     );
 
+  const [lastSyncedUrls, setLastSyncedUrls] = useState(
+    `${initialPaperA}::${initialPaperB}`
+  );
+  const currentUrlsKey = `${initialPaperA}::${initialPaperB}`;
+  if (
+    currentUrlsKey !== lastSyncedUrls &&
+    initialPaperA &&
+    initialPaperB
+  ) {
+    setLastSyncedUrls(currentUrlsKey);
+    setPaperAUrl(initialPaperA);
+    setPaperBUrl(initialPaperB);
+    setSubmittedParams({
+      paperAUrl: initialPaperA,
+      paperBUrl: initialPaperB,
+    });
+  }
+
   const {
     data: result,
     error: queryError,
