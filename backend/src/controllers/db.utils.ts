@@ -1,5 +1,6 @@
 import type {
   AddWorkspacePaperInput,
+  BookmarkPaperInput,
   StageCitationInput,
 } from "../middleware/schema";
 import { db } from "../prisma/db";
@@ -40,6 +41,7 @@ export const WorkspacePaper = db.orm.public.WorkspacePaper
  * staged citation model object for easy access
  */
 export const StagedCitation = db.orm.public.StagedCitation
+export const UserBookmark = db.orm.public.UserBookmark
 
 /**
  * 
@@ -209,6 +211,38 @@ export const getWorkspaceDetailForUser = async (
   };
 };
 
+async function findOrCreatePaperInTx(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  input: {
+    title: string;
+    doi?: string | null | undefined;
+    abstract?: string | null | undefined;
+    authors?: string[] | undefined;
+    publicationYear?: number | null | undefined;
+    venue?: string | null | undefined;
+    pdfUrl?: string | null | undefined;
+    url?: string | null | undefined;
+  }
+) {
+  let paper = input.doi
+    ? await tx.orm.public.Paper.whereUnique({ doi: input.doi }).first()
+    : null;
+
+  if (!paper) {
+    paper = await tx.orm.public.Paper.create({
+      title: input.title,
+      doi: input.doi ?? null,
+      abstract: input.abstract ?? null,
+      authors: input.authors ?? [],
+      publicationYear: input.publicationYear ?? null,
+      venue: input.venue ?? null,
+      pdfUrl: input.pdfUrl ?? input.url ?? null,
+    });
+  }
+
+  return paper;
+}
+
 /**
  * Upserts a Paper (by DOI when present) and links it to a workspace.
  */
@@ -218,21 +252,7 @@ export const addPaperToWorkspaceDb = async (
   input: AddWorkspacePaperInput
 ) =>
   await db.transaction(async (tx) => {
-    let paper = input.doi
-      ? await tx.orm.public.Paper.whereUnique({ doi: input.doi }).first()
-      : null;
-
-    if (!paper) {
-      paper = await tx.orm.public.Paper.create({
-        title: input.title,
-        doi: input.doi ?? null,
-        abstract: input.abstract ?? null,
-        authors: input.authors ?? [],
-        publicationYear: input.publicationYear ?? null,
-        venue: input.venue ?? null,
-        pdfUrl: input.pdfUrl ?? input.url ?? null,
-      });
-    }
+    const paper = await findOrCreatePaperInTx(tx, input);
 
     const existingLink = await tx.orm.public.WorkspacePaper.where({
       workspaceId,
@@ -250,6 +270,76 @@ export const addPaperToWorkspaceDb = async (
 
     return paper;
   });
+
+/**
+ * Lists all bookmarked papers for a user, ordered by most recently saved.
+ */
+export const getBookmarksForUser = async (userId: number) => {
+  const rows = await UserBookmark.where({ userId })
+    .include("paper")
+    .orderBy((b) => b.createdAt.desc())
+    .all();
+
+  return rows.map((row) => ({
+    id: row.paperId,
+    externalId: row.paper?.doi
+      ? `doi:${row.paper.doi}`
+      : `db:${row.paperId}`,
+    title: row.paper?.title ?? "Untitled paper",
+    url: row.paper?.pdfUrl ?? null,
+    pdfUrl: row.paper?.pdfUrl ?? null,
+    doi: row.paper?.doi ?? null,
+    authors: row.paper?.authors ?? [],
+    publicationYear: row.paper?.publicationYear ?? null,
+    venue: row.paper?.venue ?? null,
+    abstract: row.paper?.abstract ?? null,
+    createdAt: row.createdAt,
+  }));
+};
+
+/**
+ * Saves a paper to a user's personal bookmarks/collections.
+ */
+export const addBookmarkForUserDb = async (
+  userId: number,
+  input: BookmarkPaperInput
+) =>
+  await db.transaction(async (tx) => {
+    const paper = await findOrCreatePaperInTx(tx, input);
+
+    const existing = await tx.orm.public.UserBookmark.where({
+      userId,
+      paperId: paper.id,
+    }).first();
+
+    if (!existing) {
+      await tx.orm.public.UserBookmark.create({
+        userId,
+        paperId: paper.id,
+      });
+    }
+
+    return paper;
+  });
+
+/**
+ * Removes a paper from a user's bookmarks by DOI or title.
+ */
+export const removeBookmarkForUserDb = async (
+  userId: number,
+  input: { doi?: string | null | undefined; title: string }
+) => {
+  const rows = await UserBookmark.where({ userId }).include("paper").all();
+  const normTitle = input.title.trim().toLowerCase();
+  const match = rows.find((row) => {
+    if (input.doi && row.paper?.doi === input.doi) return true;
+    return row.paper?.title.trim().toLowerCase() === normTitle;
+  });
+  if (!match) return false;
+
+  await UserBookmark.where({ userId, paperId: match.paperId }).delete();
+  return true;
+};
 
 /**
  * Stages a citation link in a workspace, creating a Paper record if no paperId is provided.

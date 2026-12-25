@@ -98,6 +98,27 @@ export const stageCitationSchema = z.object({
   paperId: z.number().int().positive().optional(),
 });
 
+export const inviteMembersSchema = z.object({
+  inviteEmails: z
+    .array(z.string().trim().email("Valid email address is required"))
+    .min(1, "At least one email is required")
+    .max(20),
+});
+
+export const bookmarkPaperSchema = z.object({
+  externalId: z.string().trim().optional(),
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+  doi: z.string().trim().max(255).nullable().optional(),
+  authors: z.array(z.string().trim()).optional().default([]),
+  publicationYear: z.number().int().min(1000).max(3000).nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  abstract: z.string().trim().nullable().optional(),
+});
+
+export type BookmarkPaperInput = z.infer<typeof bookmarkPaperSchema>;
+export type InviteMembersInput = z.infer<typeof inviteMembersSchema>;
 export type AddWorkspacePaperInput = z.infer<typeof addWorkspacePaperSchema>;
 export type StageCitationInput = z.infer<typeof stageCitationSchema>;
 export type ComparePapersInput = z.infer<typeof comparePapersSchema>;
