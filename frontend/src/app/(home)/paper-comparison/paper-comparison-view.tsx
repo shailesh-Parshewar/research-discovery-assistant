@@ -307,15 +307,22 @@ export function PaperComparisonView() {
 
             {displayError ? (
               <Box
-                px={3.5}
-                py={2.5}
+                px={4}
+                py={3}
                 borderRadius="control"
                 borderWidth="1px"
                 borderColor="danger"
                 bg="colors.danger.50"
               >
-                <Text fontSize="xs" color="colors.danger.600">
+                <Text fontSize="xs" fontWeight="semibold" color="colors.danger.600">
+                  Unable to complete comparison
+                </Text>
+                <Text fontSize="xs" color="colors.danger.600" mt={0.5}>
                   {displayError}
+                </Text>
+                <Text fontSize="2xs" color="fg.muted" mt={1}>
+                  Tip: Open-access URLs (arXiv, Europe PMC, or direct PDFs) work
+                  best. If your session expired, sign in again to continue.
                 </Text>
               </Box>
             ) : null}
