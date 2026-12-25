@@ -34,6 +34,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { AddToWorkspaceModal } from "./add-to-workspace-modal";
+import { ComparisonDock } from "./comparison-dock";
 
 type SortMode = "relevant" | "newest" | "cited";
 
@@ -52,6 +53,7 @@ export function SearchDiscoveryView({
   const [openAccessOnly, setOpenAccessOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [selectedPapers, setSelectedPapers] = useState<NormalizedPaper[]>([]);
   const [modalPaper, setModalPaper] = useState<NormalizedPaper | null>(null);
   const [fromYear, setFromYear] = useState<string>("");
   const [authorFilter, setAuthorFilter] = useState("");
@@ -175,6 +177,18 @@ export function SearchDiscoveryView({
     setSelectedSources((prev) =>
       prev.includes(db) ? prev.filter((item) => item !== db) : [...prev, db]
     );
+  };
+
+  const toggleSelectPaper = (paper: NormalizedPaper) => {
+    const key = getPaperKey(paper);
+    setSelectedPapers((prev) => {
+      const exists = prev.some((p) => getPaperKey(p) === key);
+      if (exists) {
+        return prev.filter((p) => getPaperKey(p) !== key);
+      }
+      if (prev.length >= 2) return prev;
+      return [...prev, paper];
+    });
   };
 
   const focusTopSearch = () => {
@@ -628,14 +642,21 @@ export function SearchDiscoveryView({
               <Stack gap={4}>
                 {filteredPapers.map((paper) => {
                   const targetUrl = paper.url ?? paper.pdfUrl;
+                  const paperKey = getPaperKey(paper);
+                  const isSelected = selectedPapers.some(
+                    (p) => getPaperKey(p) === paperKey
+                  );
+                  const selectionDisabled =
+                    !targetUrl || (selectedPapers.length >= 2 && !isSelected);
+
                   return (
                     <Box
-                      key={getPaperKey(paper)}
+                      key={paperKey}
                       layerStyle="surface"
                       p={5}
                       borderWidth="1px"
                       borderStyle="solid"
-                      borderColor="border"
+                      borderColor={isSelected ? "border.hover" : "border"}
                       _hover={{
                         borderColor: "border.hover",
                         boxShadow: "elevated",
@@ -650,6 +671,27 @@ export function SearchDiscoveryView({
                         flexWrap="wrap"
                       >
                         <HStack gap={2} flexWrap="wrap">
+                          <Box
+                            as="label"
+                            display="inline-flex"
+                            alignItems="center"
+                            cursor={selectionDisabled ? "not-allowed" : "pointer"}
+                            title={
+                              !targetUrl
+                                ? "No URL available for comparison"
+                                : selectionDisabled
+                                  ? "Maximum 2 papers can be compared"
+                                  : "Select paper for comparison"
+                            }
+                          >
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${paper.title} for comparison`}
+                              checked={isSelected}
+                              disabled={selectionDisabled}
+                              onChange={() => toggleSelectPaper(paper)}
+                            />
+                          </Box>
                           <Text fontSize="xs" fontWeight="medium" color="fg.muted">
                             {paper.venue || paper.source}
                           </Text>
@@ -788,6 +830,11 @@ export function SearchDiscoveryView({
           </Stack>
         </GridItem>
       </Grid>
+      <ComparisonDock
+        selectedPapers={selectedPapers}
+        onRemove={toggleSelectPaper}
+        onClear={() => setSelectedPapers([])}
+      />
       <AddToWorkspaceModal
         paper={modalPaper}
         workspaces={workspaces}
