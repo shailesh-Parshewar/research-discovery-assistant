@@ -617,6 +617,20 @@ export function SearchDiscoveryView({
                   >
                     {filteredPapers.length}
                   </Badge>
+                  {data?.cachedCount && data.cachedCount > 0 ? (
+                    <Badge
+                      bg="accent.subtle"
+                      color="accent"
+                      borderRadius="control"
+                      px={2}
+                      py={0.5}
+                      fontSize="2xs"
+                    >
+                      {data.sources.length === 0
+                        ? "Instant local index"
+                        : `${data.cachedCount} from local index`}
+                    </Badge>
+                  ) : null}
                 </HStack>
                 <Text fontSize="xs" color="fg.muted">
                   {isFetching
@@ -884,6 +898,22 @@ export function SearchDiscoveryView({
                               fontSize="2xs"
                             >
                               Open access
+                            </Badge>
+                          ) : null}
+                          {typeof paper.relevanceScore === "number" &&
+                          paper.relevanceScore > 0 ? (
+                            <Badge
+                              bg="bg.subtle"
+                              color="fg.muted"
+                              borderWidth="1px"
+                              borderColor="border"
+                              borderRadius="control"
+                              px={2}
+                              py={0.5}
+                              fontSize="2xs"
+                            >
+                              {Math.round(Math.min(paper.relevanceScore, 1) * 100)}
+                              % match
                             </Badge>
                           ) : null}
                         </HStack>
