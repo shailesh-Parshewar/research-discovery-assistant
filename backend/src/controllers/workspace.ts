@@ -9,11 +9,14 @@ import { db } from "../prisma/db";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
 import {
   addPaperToWorkspaceDb,
+  getPendingInvitesForEmail,
   getWorkspaceDetailForUser,
+  getWorkspaceInviteByToken,
   getWorkspaceMembership,
   getWorkspacesFromUser,
   getWorkspaceWithName,
   stageCitationInWorkspaceDb,
+  WorkspaceInvite,
 } from "./db.utils";
 
 
@@ -180,6 +183,144 @@ export const stageWorkspaceCitation: AuthenticatedValidatedRequestHandler<
     return res.status(200).json({ message: "ok", data: citation });
   } catch (error) {
     console.log("Error (stageWorkspaceCitation):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+async function resolvePendingInviteForUser(
+  token: string | string[] | undefined,
+  userEmail: string
+) {
+  const rawToken = Array.isArray(token) ? token[0] : token;
+  const trimmedToken = rawToken?.trim();
+  if (!trimmedToken) {
+    return { status: 400 as const, error: "Invite token is required" };
+  }
+
+  const invite = await getWorkspaceInviteByToken(trimmedToken);
+  if (!invite) {
+    return { status: 404 as const, error: "Workspace invitation not found" };
+  }
+  if (invite.invitedEmail.toLowerCase() !== userEmail.toLowerCase()) {
+    return {
+      status: 403 as const,
+      error: "This invitation was sent to a different email address",
+    };
+  }
+  if (invite.status !== "pending") {
+    return {
+      status: 409 as const,
+      error: `Invitation has already been ${invite.status}`,
+    };
+  }
+
+  return { status: 200 as const, invite };
+}
+
+export const getPendingWorkspaceInvitations: AuthenticatedRequestHandler = async (
+  _req,
+  res
+) => {
+  try {
+    const user = res.locals.user;
+    const invitations = await getPendingInvitesForEmail(user.email);
+    return res.status(200).json({ message: "ok", data: invitations });
+  } catch (error) {
+    console.log("Error (getPendingWorkspaceInvitations):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const acceptWorkspaceInvite: AuthenticatedRequestHandler = async (
+  req,
+  res
+) => {
+  try {
+    const user = res.locals.user;
+    const resolved = await resolvePendingInviteForUser(
+      req.params.token,
+      user.email
+    );
+    if (resolved.status !== 200) {
+      return res.status(resolved.status).json({ error: resolved.error });
+    }
+
+    const { invite } = resolved;
+
+    await db.transaction(async (tx) => {
+      await tx.orm.public.WorkspaceInvite.whereUnique({ id: invite.id }).update(
+        { status: "accepted" }
+      );
+
+      const existingMember = await tx.orm.public.WorkspaceMember.where({
+        workSpaceId: invite.workspaceId,
+        userId: user.userId,
+      }).first();
+
+      if (!existingMember) {
+        await tx.orm.public.WorkspaceMember.create({
+          userId: user.userId,
+          role: invite.role,
+          workSpaceId: invite.workspaceId,
+        });
+      }
+
+      await tx.orm.public.Notification.create({
+        userId: invite.invitedById,
+        type: "workspace_accepted",
+        status: "unread",
+        title: "Workspace invitation accepted",
+        message: `${user.username} accepted your workspace invitation.`,
+        link: `/shared-workspaces/${invite.workspaceId}`,
+        metadata: {
+          workspaceId: invite.workspaceId,
+          acceptedByUserId: user.userId,
+        } as never,
+      });
+    });
+
+    return res.status(200).json({
+      message: "ok",
+      data: {
+        workspaceId: invite.workspaceId,
+        role: invite.role,
+        status: "accepted",
+      },
+    });
+  } catch (error) {
+    console.log("Error (acceptWorkspaceInvite):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const declineWorkspaceInvite: AuthenticatedRequestHandler = async (
+  req,
+  res
+) => {
+  try {
+    const user = res.locals.user;
+    const resolved = await resolvePendingInviteForUser(
+      req.params.token,
+      user.email
+    );
+    if (resolved.status !== 200) {
+      return res.status(resolved.status).json({ error: resolved.error });
+    }
+
+    const { invite } = resolved;
+    await WorkspaceInvite.whereUnique({ id: invite.id }).update({
+      status: "declined",
+    });
+
+    return res.status(200).json({
+      message: "ok",
+      data: {
+        workspaceId: invite.workspaceId,
+        status: "declined",
+      },
+    });
+  } catch (error) {
+    console.log("Error (declineWorkspaceInvite):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };

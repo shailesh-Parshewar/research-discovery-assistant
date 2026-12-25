@@ -1,7 +1,10 @@
 import { Router } from "express";
 import {
+  acceptWorkspaceInvite,
   addWorkspacePaper,
   createWorkspace,
+  declineWorkspaceInvite,
+  getPendingWorkspaceInvitations,
   getWorkspaceDetail,
   getWorkspaceList,
   stageWorkspaceCitation,
@@ -18,6 +21,17 @@ const workspaceRouter = Router();
 
 workspaceRouter.get("/", verifyAuthToken, getWorkspaceList);
 workspaceRouter.post("/create", verifyAuthToken, sanitizeWorkspace, createWorkspace);
+workspaceRouter.get("/invitations", verifyAuthToken, getPendingWorkspaceInvitations);
+workspaceRouter.post(
+  "/invitations/:token/accept",
+  verifyAuthToken,
+  acceptWorkspaceInvite
+);
+workspaceRouter.post(
+  "/invitations/:token/decline",
+  verifyAuthToken,
+  declineWorkspaceInvite
+);
 workspaceRouter.get("/:id", verifyAuthToken, getWorkspaceDetail);
 workspaceRouter.post(
   "/:id/papers",

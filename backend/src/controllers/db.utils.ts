@@ -147,6 +147,12 @@ export const getWorkspaceInviteByToken = async (token: string) =>
   await WorkspaceInvite.whereUnique({ token }).first();
 
 /**
+ * Lists pending workspace invitations for a given email address.
+ */
+export const getPendingInvitesForEmail = async (invitedEmail: string) =>
+  await WorkspaceInvite.where({ invitedEmail, status: "pending" }).all();
+
+/**
  * Finds a user's membership record in a workspace.
  */
 export const getWorkspaceMembership = async (
