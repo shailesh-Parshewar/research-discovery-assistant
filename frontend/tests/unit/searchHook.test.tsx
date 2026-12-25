@@ -93,7 +93,7 @@ describe("searchPapersApi", () => {
           pdfUrl: null,
           citationCount: 15,
           openAccess: true,
-          relevanceScore: 0.91,
+          relevanceScore: 91,
         },
       ],
       sources: [],
@@ -110,7 +110,7 @@ describe("searchPapersApi", () => {
 
     const res = await searchPapersApi({ query: "gnn", searchMode: "semantic" });
     expect(res.cachedCount).toBe(1);
-    expect(res.papers[0]?.relevanceScore).toBe(0.91);
+    expect(res.papers[0]?.relevanceScore).toBe(91);
   });
 
   it("throws server error message on non-OK response", async () => {

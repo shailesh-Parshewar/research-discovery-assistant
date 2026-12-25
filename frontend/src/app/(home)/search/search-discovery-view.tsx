@@ -912,7 +912,9 @@ export function SearchDiscoveryView({
                               py={0.5}
                               fontSize="2xs"
                             >
-                              {Math.round(Math.min(paper.relevanceScore, 1) * 100)}
+                              {Math.round(
+                                Math.max(0, Math.min(100, paper.relevanceScore))
+                              )}
                               % match
                             </Badge>
                           ) : null}
