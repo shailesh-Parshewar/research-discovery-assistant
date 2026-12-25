@@ -27,9 +27,11 @@ import { useState } from "react";
 import {
   LuArrowRight,
   LuBookmark,
+  LuCheck,
   LuLock,
   LuLogOut,
   LuMail,
+  LuPencil,
   LuShieldCheck,
   LuUser,
   LuUsers,
@@ -60,7 +62,9 @@ export function ProfileView({
 }) {
   const router = useRouter();
   const [displayUsername, setDisplayUsername] = useState(user.username);
+  const [isEditing, setIsEditing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const { data: collectionsCount } = useQuery({
@@ -78,6 +82,7 @@ export function ProfileView({
     },
     onSubmit: async ({ value }) => {
       setSubmitError(null);
+      setSaveSuccess(null);
       const trimmed = value.username.trim();
       const res = await updateProfileApi(trimmed);
       if (!res.ok) {
@@ -85,12 +90,15 @@ export function ProfileView({
         return;
       }
 
-      setDisplayUsername(res.data?.username ?? trimmed);
+      const nextName = res.data?.username ?? trimmed;
+      setDisplayUsername(nextName);
+      setIsEditing(false);
+      setSaveSuccess("Profile details saved successfully.");
       router.refresh();
       toaster.create({
         type: "success",
         title: "Profile updated",
-        description: "Your researcher display name has been saved.",
+        description: `Display name updated to ${nextName}.`,
       });
     },
   });
@@ -212,7 +220,7 @@ export function ProfileView({
 
         {/* Main 2-Column Content */}
         <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6} alignItems="start">
-          {/* Edit Profile Form */}
+          {/* Profile Details / Edit Profile Card */}
           <Box
             gridColumn={{ lg: "span 2" }}
             layerStyle="surface"
@@ -221,102 +229,224 @@ export function ProfileView({
             borderStyle="solid"
             borderColor="border"
           >
-            <Stack gap={1} mb={6}>
-              <Heading size="md" color="fg.default">
-                Edit Profile
-              </Heading>
-              <Text fontSize="xs" color="fg.muted">
-                Update how your name appears to collaborators across workspaces.
-              </Text>
-            </Stack>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                void form.handleSubmit();
-              }}
+            <Flex
+              justify="space-between"
+              align={{ base: "start", sm: "center" }}
+              direction={{ base: "column", sm: "row" }}
+              gap={3}
+              mb={6}
             >
-              <Stack gap={5}>
-                {submitError ? <ErrorBanner message={submitError} /> : null}
+              <Stack gap={1}>
+                <Heading size="md" color="fg.default">
+                  {isEditing ? "Edit Profile" : "Profile Details"}
+                </Heading>
+                <Text fontSize="xs" color="fg.muted">
+                  {isEditing
+                    ? "Update how your name appears to collaborators across workspaces."
+                    : "Your researcher identity and verified account information."}
+                </Text>
+              </Stack>
 
-                <form.Field
-                  name="username"
-                  children={(field) => (
-                    <Field.Root invalid={field.state.meta.errors.length > 0}>
-                      <Field.Label fontSize="xs" fontWeight="semibold">
-                        <HStack gap={1.5}>
-                          <LuUser size={13} />
-                          <Text>Display Name</Text>
-                        </HStack>
-                      </Field.Label>
-                      <Input
-                        size="md"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        placeholder="e.g. Dr. Elena Vance"
-                      />
-                      <Field.ErrorText fontSize="xs">
-                        {field.state.meta.errors[0]?.message}
-                      </Field.ErrorText>
-                    </Field.Root>
-                  )}
-                />
-
-                <Field.Root disabled>
-                  <Field.Label fontSize="xs" fontWeight="semibold">
-                    <HStack gap={1.5}>
-                      <LuLock size={13} />
-                      <Text>Email Address</Text>
-                    </HStack>
-                  </Field.Label>
-                  <Input
-                    size="md"
-                    type="email"
-                    value={user.email}
-                    readOnly
-                    disabled
-                    bg="bg.subtle"
-                    color="fg.muted"
-                    cursor="not-allowed"
-                  />
-                  <Field.HelperText fontSize="2xs" color="fg.muted">
-                    Email address is tied to your account and cannot be edited.
-                  </Field.HelperText>
-                </Field.Root>
-
-                <Flex
-                  justify="space-between"
-                  align="center"
-                  pt={3}
-                  borderTopWidth="1px"
-                  borderColor="border.subtle"
-                  flexWrap="wrap"
-                  gap={3}
+              {!isEditing ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSubmitError(null);
+                    setSaveSuccess(null);
+                    form.reset({ username: displayUsername });
+                    setIsEditing(true);
+                  }}
                 >
-                  <HStack gap={1.5} color="fg.subtle" fontSize="xs">
-                    <LuShieldCheck size={14} />
-                    <Text>Authenticated via JWT session</Text>
-                  </HStack>
+                  <LuPencil size={14} />
+                  Edit Profile
+                </Button>
+              ) : null}
+            </Flex>
 
-                  <form.Subscribe
-                    selector={(state) => [state.isSubmitting, state.isDirty]}
-                    children={([isSubmitting, isDirty]) => (
-                      <Button
-                        type="submit"
-                        size="md"
-                        variant="solid"
-                        loading={Boolean(isSubmitting)}
-                        disabled={!isDirty}
+            {saveSuccess && !isEditing ? (
+              <Flex
+                mb={5}
+                px={4}
+                py={3}
+                borderRadius="control"
+                borderWidth="1px"
+                borderColor="accent.muted"
+                bg="accent.subtle"
+                align="center"
+                gap={2.5}
+                color="accent"
+              >
+                <LuCheck size={16} />
+                <Text fontSize="xs" fontWeight="semibold">
+                  {saveSuccess}
+                </Text>
+              </Flex>
+            ) : null}
+
+            {!isEditing ? (
+              <Stack gap={4}>
+                <Box
+                  p={4}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                >
+                  <Text
+                    fontSize="2xs"
+                    fontWeight="semibold"
+                    textTransform="uppercase"
+                    letterSpacing="wider"
+                    color="fg.subtle"
+                    mb={1}
+                  >
+                    Display Name
+                  </Text>
+                  <Text fontSize="sm" fontWeight="semibold" color="fg.default">
+                    {displayUsername}
+                  </Text>
+                </Box>
+
+                <Box
+                  p={4}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                >
+                  <Flex justify="space-between" align="center" gap={2}>
+                    <Box>
+                      <Text
+                        fontSize="2xs"
+                        fontWeight="semibold"
+                        textTransform="uppercase"
+                        letterSpacing="wider"
+                        color="fg.subtle"
+                        mb={1}
                       >
-                        Save Changes
-                      </Button>
+                        Email Address
+                      </Text>
+                      <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                        {user.email}
+                      </Text>
+                    </Box>
+                    <Badge
+                      bg="bg.subtle"
+                      color="fg.muted"
+                      borderRadius="control"
+                      px={2}
+                      py={0.5}
+                      fontSize="2xs"
+                    >
+                      Verified · Locked
+                    </Badge>
+                  </Flex>
+                </Box>
+
+                <HStack gap={1.5} color="fg.subtle" fontSize="xs" pt={1}>
+                  <LuShieldCheck size={14} />
+                  <Text>Authenticated via JWT session</Text>
+                </HStack>
+              </Stack>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void form.handleSubmit();
+                }}
+              >
+                <Stack gap={5}>
+                  {submitError ? <ErrorBanner message={submitError} /> : null}
+
+                  <form.Field
+                    name="username"
+                    children={(field) => (
+                      <Field.Root
+                        invalid={field.state.meta.errors.length > 0}
+                      >
+                        <Field.Label fontSize="xs" fontWeight="semibold">
+                          <HStack gap={1.5}>
+                            <LuUser size={13} />
+                            <Text>Display Name</Text>
+                          </HStack>
+                        </Field.Label>
+                        <Input
+                          size="md"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          placeholder="e.g. Dr. Elena Vance"
+                        />
+                        <Field.ErrorText fontSize="xs">
+                          {field.state.meta.errors[0]?.message}
+                        </Field.ErrorText>
+                      </Field.Root>
                     )}
                   />
-                </Flex>
-              </Stack>
-            </form>
+
+                  <Field.Root disabled>
+                    <Field.Label fontSize="xs" fontWeight="semibold">
+                      <HStack gap={1.5}>
+                        <LuLock size={13} />
+                        <Text>Email Address</Text>
+                      </HStack>
+                    </Field.Label>
+                    <Input
+                      size="md"
+                      type="email"
+                      value={user.email}
+                      readOnly
+                      disabled
+                      bg="bg.subtle"
+                      color="fg.muted"
+                      cursor="not-allowed"
+                    />
+                    <Field.HelperText fontSize="2xs" color="fg.muted">
+                      Email address is tied to your account and cannot be
+                      edited.
+                    </Field.HelperText>
+                  </Field.Root>
+
+                  <Flex
+                    justify="flex-end"
+                    align="center"
+                    pt={3}
+                    borderTopWidth="1px"
+                    borderColor="border.subtle"
+                    gap={2}
+                  >
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="outline"
+                      onClick={() => {
+                        setSubmitError(null);
+                        form.reset({ username: displayUsername });
+                        setIsEditing(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <form.Subscribe
+                      selector={(state) => [state.isSubmitting, state.isDirty]}
+                      children={([isSubmitting, isDirty]) => (
+                        <Button
+                          type="submit"
+                          size="md"
+                          variant="solid"
+                          loading={Boolean(isSubmitting)}
+                          disabled={!isDirty}
+                        >
+                          Save Changes
+                        </Button>
+                      )}
+                    />
+                  </Flex>
+                </Stack>
+              </form>
+            )}
           </Box>
 
           {/* Account Summary Sidebar */}
