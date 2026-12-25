@@ -14,6 +14,7 @@ import {
   getUserWorkspaces,
   getWorkspaceInvitations,
 } from "@/utils/workspace.actions";
+import { respondToWorkspaceInvite } from "@/utils/workspace.client";
 
 describe("workspace.actions", () => {
   beforeEach(() => {
@@ -141,5 +142,56 @@ describe("CreateWorkspaceSchema", () => {
         inviteEmails: "alice@uni.edu, bad-email",
       }).success
     ).toBe(false);
+  });
+});
+
+describe("respondToWorkspaceInvite", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("posts to /api/workspaces/invitations/:token/accept and returns status", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: "ok",
+          data: { workspaceId: 8, role: "viewer", status: "accepted" },
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await respondToWorkspaceInvite("tok-abc", "accept");
+    expect(result).toEqual({
+      ok: true,
+      workspaceId: 8,
+      role: "viewer",
+      status: "accepted",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/workspaces/invitations/tok-abc/accept",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+      })
+    );
+  });
+
+  it("returns error message when decline fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Invitation expired" }), {
+          status: 409,
+        })
+      )
+    );
+
+    const result = await respondToWorkspaceInvite("tok-old", "decline");
+    expect(result).toEqual({
+      ok: false,
+      error: "Invitation expired",
+    });
   });
 });
