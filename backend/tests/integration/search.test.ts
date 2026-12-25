@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   planResearchQueries: vi.fn(),
   searchAllDatabases: vi.fn(),
   searchHistoryCreate: vi.fn(),
+  embedText: vi.fn(),
+  searchIndexedPapers: vi.fn(),
+  indexPapersInDb: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -41,6 +44,15 @@ vi.mock("../../src/services/searchAggregator", () => ({
   searchAllDatabases: mocks.searchAllDatabases,
 }));
 
+vi.mock("../../src/services/embeddings", () => ({
+  embedText: mocks.embedText,
+}));
+
+vi.mock("../../src/services/paperIndex", () => ({
+  searchIndexedPapers: mocks.searchIndexedPapers,
+  indexPapersInDb: mocks.indexPapersInDb,
+}));
+
 import app from "../../src/app";
 
 function signTestCookie(): string {
@@ -54,6 +66,9 @@ function signTestCookie(): string {
 describe("POST /search", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.embedText.mockResolvedValue(null);
+    mocks.searchIndexedPapers.mockResolvedValue([]);
+    mocks.indexPapersInDb.mockResolvedValue(0);
   });
 
   it("returns 401 when unauthenticated", async () => {
@@ -143,7 +158,11 @@ describe("POST /search", () => {
       });
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ message: "ok", data: fakeResult });
+    expect(res.body).toEqual({
+      message: "ok",
+      data: { ...fakeResult, cachedCount: 0 },
+    });
+    expect(mocks.indexPapersInDb).toHaveBeenCalledWith(fakeResult.papers);
 
     expect(mocks.searchAllDatabases).toHaveBeenCalledWith(
       {
@@ -165,6 +184,126 @@ describe("POST /search", () => {
         openAccessOnly: true,
         fromYear: 2022,
       },
+      resultCount: 1,
+    });
+  });
+
+  it("returns cached local papers and skips external APIs when local hits meet limit", async () => {
+    const cachedPapers = [
+      {
+        source: "openalex" as const,
+        externalId: "https://openalex.org/W1",
+        doi: "10.1000/cached-1",
+        title: "Cached Paper One",
+        abstract: "First cached abstract",
+        authors: ["Alice"],
+        publicationYear: 2024,
+        venue: "NeurIPS",
+        url: "https://doi.org/10.1000/cached-1",
+        pdfUrl: null,
+        citationCount: 12,
+        openAccess: true,
+        relevanceScore: 0.92,
+      },
+      {
+        source: "arxiv" as const,
+        externalId: "2401.00002",
+        doi: null,
+        title: "Cached Paper Two",
+        abstract: "Second cached abstract",
+        authors: ["Bob"],
+        publicationYear: 2024,
+        venue: "arXiv",
+        url: "https://arxiv.org/abs/2401.00002",
+        pdfUrl: "https://arxiv.org/pdf/2401.00002.pdf",
+        citationCount: 5,
+        openAccess: true,
+        relevanceScore: 0.85,
+      },
+    ];
+
+    mocks.embedText.mockResolvedValue([0.1, 0.2]);
+    mocks.searchIndexedPapers.mockResolvedValue(cachedPapers);
+    mocks.searchHistoryCreate.mockResolvedValue({ id: 2 });
+
+    const res = await request(app)
+      .post("/search")
+      .set("Cookie", [signTestCookie()])
+      .send({ query: "graph neural networks", limit: 2 });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      message: "ok",
+      data: {
+        query: "graph neural networks",
+        totalUnique: 2,
+        cachedCount: 2,
+        papers: cachedPapers,
+        sources: [],
+      },
+    });
+    expect(mocks.planResearchQueries).not.toHaveBeenCalled();
+    expect(mocks.searchAllDatabases).not.toHaveBeenCalled();
+    expect(mocks.indexPapersInDb).not.toHaveBeenCalled();
+    expect(mocks.searchHistoryCreate).toHaveBeenCalledWith({
+      userId: 5,
+      queryText: "graph neural networks",
+      filtersJson: { limit: 2 },
+      resultCount: 2,
+    });
+  });
+
+  it("skips LLM query planning in keyword mode and indexes fetched papers", async () => {
+    const keywordPaper = {
+      source: "openalex" as const,
+      externalId: "https://openalex.org/W2",
+      doi: "10.1000/keyword-1",
+      title: "GraphscoreDTA Keyword Hit",
+      abstract: "Keyword match abstract",
+      authors: ["Carol"],
+      publicationYear: 2023,
+      venue: "Bioinformatics",
+      url: "https://doi.org/10.1000/keyword-1",
+      pdfUrl: null,
+      citationCount: 20,
+      openAccess: false,
+    };
+
+    const fakeKeywordResult = {
+      query: "GraphscoreDTA",
+      totalUnique: 1,
+      papers: [keywordPaper],
+      sources: [{ database: "openalex" as const, status: "ok" as const, count: 1 }],
+    };
+
+    mocks.searchIndexedPapers.mockResolvedValue([]);
+    mocks.searchAllDatabases.mockResolvedValue(fakeKeywordResult);
+    mocks.searchHistoryCreate.mockResolvedValue({ id: 3 });
+
+    const res = await request(app)
+      .post("/search")
+      .set("Cookie", [signTestCookie()])
+      .send({ query: "GraphscoreDTA", limit: 5, searchMode: "keyword" });
+
+    expect(res.status).toBe(200);
+    expect(mocks.embedText).not.toHaveBeenCalled();
+    expect(mocks.planResearchQueries).not.toHaveBeenCalled();
+    expect(mocks.searchAllDatabases).toHaveBeenCalledWith(
+      {
+        query: "GraphscoreDTA",
+        limit: 5,
+        openAccessOnly: undefined,
+        fromYear: undefined,
+        toYear: undefined,
+      },
+      undefined,
+      undefined
+    );
+    expect(mocks.indexPapersInDb).toHaveBeenCalledWith([keywordPaper]);
+    expect(mocks.searchHistoryCreate).toHaveBeenCalledWith({
+      userId: 5,
+      queryText: "GraphscoreDTA",
+      filtersJson: { limit: 5, searchMode: "keyword" },
       resultCount: 1,
     });
   });
