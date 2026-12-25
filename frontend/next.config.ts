@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
     ];
   },
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false,
   reactCompiler: true,
   turbopack: {
     rules: {
