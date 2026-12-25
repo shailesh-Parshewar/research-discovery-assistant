@@ -33,6 +33,7 @@ export type NormalizedPaper = {
   pdfUrl: string | null;
   citationCount: number | null;
   openAccess: boolean;
+  relevanceScore?: number;
 };
 
 export type SearchSourceStatus = {
@@ -51,6 +52,7 @@ export type AggregatedSearchResponse = {
     discipline: string;
   };
   totalUnique: number;
+  cachedCount?: number;
   papers: NormalizedPaper[];
   sources: SearchSourceStatus[];
 };
@@ -62,6 +64,7 @@ export type SearchPapersParams = {
   openAccessOnly?: boolean;
   fromYear?: number;
   toYear?: number;
+  searchMode?: "semantic" | "keyword";
 };
 
 /**
