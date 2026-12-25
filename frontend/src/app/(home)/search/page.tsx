@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/utils/auth.actions";
+import { getUserWorkspaces } from "@/utils/workspace.actions";
 import { Box, Flex, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -7,7 +8,10 @@ import { SearchDiscoveryView } from "./search-discovery-view";
 export const instant = false;
 
 const page = async () => {
-  const user = await getCurrentUser();
+  const [user, workspaces] = await Promise.all([
+    getCurrentUser(),
+    getUserWorkspaces(),
+  ]);
   if (!user) redirect("/sign-in");
 
   return (
@@ -56,7 +60,7 @@ const page = async () => {
         </Flex>
 
         <Suspense fallback={null}>
-          <SearchDiscoveryView />
+          <SearchDiscoveryView workspaces={workspaces} />
         </Suspense>
       </Stack>
     </Box>
