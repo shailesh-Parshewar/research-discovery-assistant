@@ -1,7 +1,10 @@
 import type { searchPapersSchema } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { embedText } from "../services/embeddings";
-import { indexPapersInDb, searchIndexedPapers } from "../services/paperIndex";
+import {
+  indexAndScorePapers,
+  searchIndexedPapers,
+} from "../services/paperIndex";
 import { planResearchQueries } from "../services/queryPlanner";
 import { searchAllDatabases } from "../services/searchAggregator";
 import type {
@@ -157,9 +160,19 @@ export const search: AuthenticatedValidatedRequestHandler<
       queryPlan
     );
 
-    await indexPapersInDb(externalResult.papers);
+    const scoredExternalPapers = await indexAndScorePapers(
+      externalResult.papers,
+      {
+        query,
+        embedding: queryEmbedding,
+        searchMode: effectiveMode,
+      }
+    );
 
-    const mergedPapers = mergeSearchPapers(cachedPapers, externalResult.papers);
+    const mergedPapers = mergeSearchPapers(
+      cachedPapers,
+      scoredExternalPapers
+    ).sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0));
     const result: AggregatedSearchResponse = {
       ...externalResult,
       totalUnique: mergedPapers.length,

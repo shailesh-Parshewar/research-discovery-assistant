@@ -24,6 +24,8 @@ vi.mock("../../src/services/embeddings", async (importOriginal) => {
 });
 
 import {
+  cosineSimilarity,
+  indexAndScorePapers,
   indexPapersInDb,
   searchIndexedPapers,
 } from "../../src/services/paperIndex";
@@ -107,5 +109,53 @@ describe("paperIndex", () => {
     expect(count).toBe(1);
     expect(embedMocks.embedBatch).toHaveBeenCalledTimes(1);
     expect(pgMocks.query).toHaveBeenCalledTimes(1);
+  });
+
+  it("indexAndScorePapers attaches semantic relevanceScore and indexes papers", async () => {
+    embedMocks.embedBatch.mockResolvedValue([[1, 0], [0, 1]]);
+    pgMocks.query.mockResolvedValue({ rowCount: 1 });
+
+    const scored = await indexAndScorePapers(
+      [
+        {
+          source: "openalex",
+          externalId: "W1",
+          doi: "10.1000/ant-1",
+          title: "Social structure in common ant species",
+          abstract: "Study of ant colony social structure.",
+          authors: ["Alice"],
+          publicationYear: 2024,
+          venue: "Ecology",
+          url: "https://doi.org/10.1000/ant-1",
+          pdfUrl: null,
+          citationCount: 5,
+          openAccess: false,
+        },
+        {
+          source: "openalex",
+          externalId: "W2",
+          doi: "10.1000/other-2",
+          title: "Unrelated astrophysics paper",
+          abstract: "Galaxy formation.",
+          authors: ["Bob"],
+          publicationYear: 2024,
+          venue: "ApJ",
+          url: "https://doi.org/10.1000/other-2",
+          pdfUrl: null,
+          citationCount: 2,
+          openAccess: false,
+        },
+      ],
+      {
+        query: "social structure in common ant species",
+        embedding: [1, 0],
+        searchMode: "semantic",
+      }
+    );
+
+    expect(scored[0]?.relevanceScore).toBe(100);
+    expect(scored[1]?.relevanceScore).toBe(0);
+    expect(cosineSimilarity([1, 0], [1, 0])).toBe(1);
+    expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
   });
 });

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   searchHistoryCreate: vi.fn(),
   embedText: vi.fn(),
   searchIndexedPapers: vi.fn(),
-  indexPapersInDb: vi.fn(),
+  indexAndScorePapers: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -50,7 +50,7 @@ vi.mock("../../src/services/embeddings", () => ({
 
 vi.mock("../../src/services/paperIndex", () => ({
   searchIndexedPapers: mocks.searchIndexedPapers,
-  indexPapersInDb: mocks.indexPapersInDb,
+  indexAndScorePapers: mocks.indexAndScorePapers,
 }));
 
 import app from "../../src/app";
@@ -68,7 +68,7 @@ describe("POST /search", () => {
     vi.clearAllMocks();
     mocks.embedText.mockResolvedValue(null);
     mocks.searchIndexedPapers.mockResolvedValue([]);
-    mocks.indexPapersInDb.mockResolvedValue(0);
+    mocks.indexAndScorePapers.mockImplementation(async (papers) => papers);
   });
 
   it("returns 401 when unauthenticated", async () => {
@@ -162,7 +162,11 @@ describe("POST /search", () => {
       message: "ok",
       data: { ...fakeResult, cachedCount: 0 },
     });
-    expect(mocks.indexPapersInDb).toHaveBeenCalledWith(fakeResult.papers);
+    expect(mocks.indexAndScorePapers).toHaveBeenCalledWith(fakeResult.papers, {
+      query: "recent open access papers on GNNs for protein ligand binding",
+      embedding: null,
+      searchMode: "semantic",
+    });
 
     expect(mocks.searchAllDatabases).toHaveBeenCalledWith(
       {
@@ -244,7 +248,7 @@ describe("POST /search", () => {
     });
     expect(mocks.planResearchQueries).not.toHaveBeenCalled();
     expect(mocks.searchAllDatabases).not.toHaveBeenCalled();
-    expect(mocks.indexPapersInDb).not.toHaveBeenCalled();
+    expect(mocks.indexAndScorePapers).not.toHaveBeenCalled();
     expect(mocks.searchHistoryCreate).toHaveBeenCalledWith({
       userId: 5,
       queryText: "graph neural networks",
@@ -299,7 +303,11 @@ describe("POST /search", () => {
       undefined,
       undefined
     );
-    expect(mocks.indexPapersInDb).toHaveBeenCalledWith([keywordPaper]);
+    expect(mocks.indexAndScorePapers).toHaveBeenCalledWith([keywordPaper], {
+      query: "GraphscoreDTA",
+      embedding: null,
+      searchMode: "keyword",
+    });
     expect(mocks.searchHistoryCreate).toHaveBeenCalledWith({
       userId: 5,
       queryText: "GraphscoreDTA",
