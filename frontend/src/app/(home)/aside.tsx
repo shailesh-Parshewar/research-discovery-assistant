@@ -27,14 +27,14 @@ export const NavigationBar = async () => {
   return (
     <Container
       as="aside"
-      w={"xs"}
+      w={{ lg: "272px", xl: "xs" }}
       flexShrink={0}
       bg={"bg.sidebar"}
       h={"full"}
       maxH={"dvh"}
       overflowY={"auto"}
       overflowX={"hidden"}
-      display={"flex"}
+      display={{ base: "none", lg: "flex" }}
       flexDirection={"column"}
       justifyContent={"space-between"}
       p={4}

@@ -1,7 +1,8 @@
-import { Box, Flex, ScrollArea } from "@chakra-ui/react";
+import { Box, Flex, HStack, ScrollArea } from "@chakra-ui/react";
 import { ReactNode, Suspense } from "react";
 import { NavigationBar } from "./aside";
 import { Breadcrumbs, SearchPapers } from "./(components)/components";
+import { MobileNavDrawer } from "./(components)/mobile-nav-drawer";
 import { NotificationsPanel } from "./(components)/notifications-panel";
 
 
@@ -14,7 +15,17 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
       w={"full"}
       display={"flex"}
     >
-      <Suspense fallback={<Box w={"xs"} flexShrink={0} bg={"bg.sidebar"} h={"full"} />}>
+      <Suspense
+        fallback={
+          <Box
+            display={{ base: "none", lg: "block" }}
+            w={{ lg: "272px", xl: "xs" }}
+            flexShrink={0}
+            bg={"bg.sidebar"}
+            h={"full"}
+          />
+        }
+      >
         <NavigationBar />
       </Suspense>
       <ScrollArea.Root
@@ -38,12 +49,16 @@ const HomeLayout = ({ children }: { children: ReactNode }) => {
               bg={"bg.panel"}
               justifyContent={"space-between"}
               alignItems={"center"}
-              px={8}
+              gap={3}
+              px={{ base: 4, md: 8 }}
               py={2.5}
             >
-              <Suspense fallback={<Box w={{ base: "full", md: "md" }} h={10} />}>
-                <SearchPapers />
-              </Suspense>
+              <HStack gap={2} flex={1} minW={0}>
+                <MobileNavDrawer />
+                <Suspense fallback={<Box w={{ base: "full", md: "md" }} h={10} />}>
+                  <SearchPapers />
+                </Suspense>
+              </HStack>
               <Suspense fallback={<Box boxSize={8} />}>
                 <NotificationsPanel />
               </Suspense>
