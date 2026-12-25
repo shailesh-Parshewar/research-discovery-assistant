@@ -1,0 +1,525 @@
+"use client";
+
+import { AddToWorkspaceModal } from "@/app/(home)/search/add-to-workspace-modal";
+import { ErrorBanner } from "@/components/ui/error-banner";
+import { toaster } from "@/components/ui/toaster";
+import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
+import {
+  lookupPaperApi,
+  readActivePaperForView,
+} from "@/utils/paper-view";
+import type { NormalizedPaper } from "@/utils/search.actions";
+import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
+import {
+  Badge,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  LuArrowLeft,
+  LuArrowUpRight,
+  LuBookmark,
+  LuBookOpen,
+  LuCopy,
+  LuFolderPlus,
+  LuSlidersVertical,
+} from "react-icons/lu";
+
+function buildCitationText(paper: NormalizedPaper): string {
+  const authors =
+    paper.authors.length > 0 ? paper.authors.join(", ") : "Unknown Authors";
+  const year = paper.publicationYear ? ` (${paper.publicationYear})` : "";
+  const venue = paper.venue ? ` ${paper.venue}.` : "";
+  const doi = paper.doi ? ` https://doi.org/${paper.doi}` : "";
+  return `${authors}${year}. ${paper.title}.${venue}${doi}`.trim();
+}
+
+export function PaperDetailView({
+  workspaces = [],
+  initialPaperId = null,
+  initialDoi = null,
+}: {
+  workspaces?: UserWorkspaceMembership[];
+  initialPaperId?: number | null;
+  initialDoi?: string | null;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [paper, setPaper] = useState<NormalizedPaper | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      const cached = readActivePaperForView();
+      if (
+        cached &&
+        (!initialDoi || cached.doi === initialDoi) &&
+        !initialPaperId
+      ) {
+        if (active) {
+          setPaper(cached);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (initialPaperId || initialDoi) {
+        const fetched = await lookupPaperApi({
+          id: initialPaperId,
+          doi: initialDoi,
+        });
+        if (active) {
+          if (fetched) {
+            setPaper(fetched);
+          } else if (cached) {
+            setPaper(cached);
+          } else {
+            setLoadError("Paper metadata could not be found.");
+          }
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (active) {
+        if (cached) {
+          setPaper(cached);
+        } else {
+          setLoadError(
+            "No paper selected. Open a paper from Search & Discovery, My Collections, or a Workspace."
+          );
+        }
+        setIsLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [initialPaperId, initialDoi]);
+
+  useEffect(() => {
+    if (!paper) return;
+    let active = true;
+    fetchBookmarks().then((items) => {
+      if (!active) return;
+      const found = items.some(
+        (b) =>
+          b.externalId === paper.externalId ||
+          (paper.doi && b.doi === paper.doi) ||
+          b.title.trim().toLowerCase() === paper.title.trim().toLowerCase()
+      );
+      setIsBookmarked(found);
+    });
+    return () => {
+      active = false;
+    };
+  }, [paper]);
+
+  const handleToggleBookmark = async () => {
+    if (!paper) return;
+    const prev = isBookmarked;
+    setIsBookmarked(!prev);
+
+    const res = await toggleBookmarkApi(
+      {
+        externalId: paper.externalId,
+        title: paper.title,
+        url: paper.url,
+        pdfUrl: paper.pdfUrl,
+        doi: paper.doi,
+        authors: paper.authors,
+        publicationYear: paper.publicationYear,
+        venue: paper.venue,
+        abstract: paper.abstract,
+      },
+      prev
+    );
+
+    if (!res.ok) {
+      setIsBookmarked(prev);
+      toaster.create({
+        type: "error",
+        title: "Could not update collection",
+        description: "Please try again.",
+      });
+      return;
+    }
+
+    void queryClient.invalidateQueries({ queryKey: ["collections-count"] });
+    toaster.create({
+      type: "success",
+      title: prev ? "Removed from collections" : "Saved to collections",
+      description: paper.title,
+    });
+  };
+
+  const handleCopyCitation = async () => {
+    if (!paper) return;
+    try {
+      await navigator.clipboard.writeText(buildCitationText(paper));
+      toaster.create({
+        type: "success",
+        title: "Citation copied to clipboard",
+      });
+    } catch {
+      toaster.create({
+        type: "error",
+        title: "Could not copy citation",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={12}>
+        <Stack gap={6}>
+          <Skeleton height="32px" width="160px" />
+          <Box layerStyle="surface" p={6} borderWidth="1px" borderColor="border">
+            <Skeleton height="28px" width="80%" mb={4} />
+            <Skeleton height="16px" width="50%" mb={6} />
+            <Skeleton height="120px" width="100%" />
+          </Box>
+        </Stack>
+      </Box>
+    );
+  }
+
+  if (loadError || !paper) {
+    return (
+      <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={12}>
+        <Stack gap={5}>
+          <Button
+            size="sm"
+            variant="ghost"
+            alignSelf="start"
+            onClick={() => router.back()}
+          >
+            <LuArrowLeft size={15} />
+            Back
+          </Button>
+          <ErrorBanner
+            title="Paper unavailable"
+            message={loadError ?? "No paper details available."}
+          />
+          <Link href="/search">
+            <Button size="sm" variant="solid">
+              Go to Search &amp; Discovery
+            </Button>
+          </Link>
+        </Stack>
+      </Box>
+    );
+  }
+
+  const targetUrl = paper.url ?? paper.pdfUrl;
+  const compareHref = targetUrl
+    ? `/paper-comparison?paperA=${encodeURIComponent(targetUrl)}`
+    : "/paper-comparison";
+
+  return (
+    <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={12}>
+      <Stack gap={6}>
+        <Flex justify="space-between" align="center" flexWrap="wrap" gap={3}>
+          <Button size="sm" variant="ghost" onClick={() => router.back()}>
+            <LuArrowLeft size={15} />
+            Back
+          </Button>
+
+          <HStack gap={2} flexWrap="wrap">
+            {paper.openAccess ? (
+              <Badge
+                bg="accent.subtle"
+                color="accent"
+                borderRadius="control"
+                px={2.5}
+                py={1}
+                fontSize="xs"
+              >
+                Open access
+              </Badge>
+            ) : null}
+            {typeof paper.relevanceScore === "number" &&
+            paper.relevanceScore > 0 ? (
+              <Badge
+                bg="bg.panel"
+                color="fg.muted"
+                borderWidth="1px"
+                borderColor="border"
+                borderRadius="control"
+                px={2.5}
+                py={1}
+                fontSize="xs"
+              >
+                {Math.round(Math.max(0, Math.min(100, paper.relevanceScore)))}%
+                match
+              </Badge>
+            ) : null}
+            <Badge
+              bg="info.subtle"
+              color="info"
+              borderWidth="1px"
+              borderColor="border"
+              borderRadius="control"
+              px={2.5}
+              py={1}
+              fontSize="xs"
+            >
+              {paper.source}
+            </Badge>
+          </HStack>
+        </Flex>
+
+        {/* Main Paper Header Card */}
+        <Box
+          layerStyle="surface"
+          p={{ base: 5, md: 7 }}
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border"
+        >
+          <Stack gap={4}>
+            <HStack gap={2} flexWrap="wrap" color="fg.muted" fontSize="xs">
+              {paper.venue ? <Text fontWeight="semibold">{paper.venue}</Text> : null}
+              {paper.publicationYear ? (
+                <Text>· {paper.publicationYear}</Text>
+              ) : null}
+              {typeof paper.citationCount === "number" ? (
+                <Text>· {paper.citationCount.toLocaleString()} citations</Text>
+              ) : null}
+            </HStack>
+
+            <Heading size={{ base: "xl", md: "2xl" }} color="fg.default" lineHeight="short">
+              {paper.title}
+            </Heading>
+
+            {paper.authors.length > 0 ? (
+              <HStack gap={2} flexWrap="wrap">
+                {paper.authors.map((author, idx) => (
+                  <Badge
+                    key={`${author}-${idx}`}
+                    bg="bg.subtle"
+                    color="fg.default"
+                    borderRadius="control"
+                    px={2.5}
+                    py={1}
+                    fontSize="xs"
+                    fontWeight="medium"
+                  >
+                    {author}
+                  </Badge>
+                ))}
+              </HStack>
+            ) : (
+              <Text fontSize="xs" color="fg.subtle">
+                Authors not listed in source metadata.
+              </Text>
+            )}
+
+            <Flex
+              pt={4}
+              mt={1}
+              borderTopWidth="1px"
+              borderColor="border.subtle"
+              gap={2.5}
+              flexWrap="wrap"
+            >
+              <Button
+                size="sm"
+                variant={isBookmarked ? "solid" : "outline"}
+                onClick={() => void handleToggleBookmark()}
+              >
+                <LuBookmark size={14} />
+                {isBookmarked ? "Bookmarked" : "Bookmark"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowWorkspaceModal(true)}
+              >
+                <LuFolderPlus size={14} />
+                Add to Workspace
+              </Button>
+              <Link href={compareHref}>
+                <Button size="sm" variant="outline">
+                  <LuSlidersVertical size={14} />
+                  Compare Paper
+                </Button>
+              </Link>
+              {paper.pdfUrl ? (
+                <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
+                  <Button size="sm" variant="outline">
+                    Read PDF <LuArrowUpRight size={14} />
+                  </Button>
+                </a>
+              ) : null}
+              {paper.url ? (
+                <a href={paper.url} target="_blank" rel="noreferrer">
+                  <Button size="sm" variant="solid">
+                    Open Source <LuArrowUpRight size={14} />
+                  </Button>
+                </a>
+              ) : null}
+            </Flex>
+          </Stack>
+        </Box>
+
+        {/* Abstract & Metadata Grid */}
+        <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6} alignItems="start">
+          <Stack gridColumn={{ lg: "span 2" }} gap={6}>
+            <Box
+              layerStyle="surface"
+              p={6}
+              borderWidth="1px"
+              borderStyle="solid"
+              borderColor="border"
+            >
+              <HStack gap={2} mb={3}>
+                <LuBookOpen size={16} />
+                <Heading size="md" color="fg.default">
+                  Abstract
+                </Heading>
+              </HStack>
+              <Text
+                fontSize="sm"
+                color={paper.abstract ? "fg.default" : "fg.muted"}
+                lineHeight="tall"
+                whiteSpace="pre-line"
+              >
+                {paper.abstract ||
+                  "No abstract is available from the source metadata for this paper."}
+              </Text>
+            </Box>
+
+            <Box
+              layerStyle="surface"
+              p={6}
+              borderWidth="1px"
+              borderStyle="solid"
+              borderColor="border"
+            >
+              <Flex
+                justify="space-between"
+                align="center"
+                gap={2}
+                mb={3}
+                flexWrap="wrap"
+              >
+                <Heading size="sm" color="fg.default">
+                  Formatted Citation
+                </Heading>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => void handleCopyCitation()}
+                >
+                  <LuCopy size={13} />
+                  Copy Citation
+                </Button>
+              </Flex>
+              <Box
+                p={3.5}
+                borderRadius="control"
+                bg="bg.canvas"
+                borderWidth="1px"
+                borderColor="border.subtle"
+              >
+                <Text fontSize="xs" color="fg.muted" lineHeight="relaxed">
+                  {buildCitationText(paper)}
+                </Text>
+              </Box>
+            </Box>
+          </Stack>
+
+          {/* Metadata Sidebar */}
+          <Box
+            layerStyle="surface"
+            p={5}
+            borderWidth="1px"
+            borderStyle="solid"
+            borderColor="border"
+          >
+            <Heading size="sm" color="fg.default" mb={4}>
+              Paper Metadata
+            </Heading>
+            <Stack gap={3}>
+              {[
+                { label: "Source Database", value: paper.source },
+                {
+                  label: "Publication Year",
+                  value: paper.publicationYear
+                    ? String(paper.publicationYear)
+                    : "Not specified",
+                },
+                { label: "Venue", value: paper.venue || "Not specified" },
+                { label: "DOI", value: paper.doi || "Not available" },
+                {
+                  label: "Access",
+                  value: paper.openAccess ? "Open access" : "Standard / Unknown",
+                },
+                {
+                  label: "Citations",
+                  value:
+                    typeof paper.citationCount === "number"
+                      ? paper.citationCount.toLocaleString()
+                      : "N/A",
+                },
+              ].map((row) => (
+                <Box
+                  key={row.label}
+                  p={3}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                >
+                  <Text
+                    fontSize="2xs"
+                    fontWeight="semibold"
+                    textTransform="uppercase"
+                    letterSpacing="wider"
+                    color="fg.subtle"
+                  >
+                    {row.label}
+                  </Text>
+                  <Text
+                    fontSize="xs"
+                    fontWeight="medium"
+                    color="fg.default"
+                    mt={0.5}
+                    wordBreak="break-word"
+                  >
+                    {row.value}
+                  </Text>
+                </Box>
+              ))}
+            </Stack>
+          </Box>
+        </SimpleGrid>
+      </Stack>
+
+      <AddToWorkspaceModal
+        paper={showWorkspaceModal ? paper : null}
+        workspaces={workspaces}
+        onClose={() => setShowWorkspaceModal(false)}
+      />
+    </Box>
+  );
+}
