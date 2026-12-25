@@ -3,7 +3,10 @@
 import { Can } from "@/components/ui/can";
 import { toaster } from "@/components/ui/toaster";
 import { PermissionDeniedError, withPermission } from "@/utils/rbac";
-import type { WorkspaceDetail } from "@/utils/workspace.actions";
+import type {
+  WorkspaceDetail,
+  WorkspacePaperItem,
+} from "@/utils/workspace.actions";
 import {
   inviteMembersToWorkspace,
   stageCitationInWorkspace,
@@ -25,7 +28,7 @@ import {
 } from "@chakra-ui/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   LuArrowRight,
   LuArrowUpRight,
@@ -53,6 +56,77 @@ function formatDate(iso: string): string {
   });
 }
 
+type MergedWorkspaceResource = {
+  key: string;
+  title: string;
+  subtitle?: string | null;
+  meta?: string | null;
+  paperUrl?: string | null;
+  pdfUrl?: string | null;
+};
+
+function mergeWorkspaceResources(
+  citations: StagedCitationItem[],
+  papers: WorkspacePaperItem[]
+): MergedWorkspaceResource[] {
+  const byKey = new Map<string, MergedWorkspaceResource>();
+  const keyFor = (paperId?: number, title?: string) => {
+    if (typeof paperId === "number" && paperId > 0) return `pid:${paperId}`;
+    return `title:${(title ?? "").trim().toLowerCase()}`;
+  };
+
+  for (const paper of papers) {
+    const key = keyFor(paper.paperId, paper.title);
+    const metaParts = [
+      paper.venue,
+      paper.publicationYear ? String(paper.publicationYear) : null,
+      paper.authors && paper.authors.length > 0
+        ? paper.authors.slice(0, 3).join(", ")
+        : null,
+    ].filter(Boolean);
+    byKey.set(key, {
+      key: `paper-${paper.paperId}`,
+      title: paper.title,
+      subtitle: paper.notes ?? null,
+      meta: metaParts.length > 0 ? metaParts.join(" · ") : null,
+      paperUrl: paper.url ?? null,
+      pdfUrl: paper.pdfUrl ?? null,
+    });
+  }
+
+  for (const cit of citations) {
+    const byPidKey =
+      typeof cit.paperId === "number" && cit.paperId > 0
+        ? `pid:${cit.paperId}`
+        : null;
+    const byTitleKey = `title:${cit.title.trim().toLowerCase()}`;
+    const existing =
+      (byPidKey ? byKey.get(byPidKey) : undefined) ??
+      Array.from(byKey.values()).find(
+        (entry) => entry.title.trim().toLowerCase() === cit.title.trim().toLowerCase()
+      );
+
+    if (existing) {
+      if (!existing.subtitle && cit.quotedText) {
+        existing.subtitle = cit.quotedText;
+      }
+      if (!existing.paperUrl && cit.paperUrl) {
+        existing.paperUrl = cit.paperUrl;
+      }
+    } else {
+      byKey.set(byPidKey ?? byTitleKey, {
+        key: `citation-${cit.id}`,
+        title: cit.title,
+        subtitle: cit.quotedText,
+        paperUrl: cit.paperUrl ?? null,
+        pdfUrl: null,
+      });
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
 export function WorkspaceDetailView({
   workspace,
 }: {
@@ -73,6 +147,10 @@ export function WorkspaceDetailView({
 
   const papers = workspace.papers ?? [];
   const members = workspace.members ?? [];
+  const mergedResources = useMemo(
+    () => mergeWorkspaceResources(citations, papers),
+    [citations, papers]
+  );
 
   const handleInviteMembers = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -493,7 +571,7 @@ export function WorkspaceDetailView({
           </Box>
         ) : null}
 
-        {citations.length === 0 && papers.length === 0 ? (
+        {mergedResources.length === 0 ? (
           <Flex
             p={8}
             direction="column"
@@ -525,56 +603,14 @@ export function WorkspaceDetailView({
           </Flex>
         ) : (
           <Stack gap={3}>
-            {citations.map((item) => (
-              <Flex
-                key={`citation-${item.id}`}
-                p={4}
-                borderRadius="control"
-                bg="bg.canvas"
-                borderWidth="1px"
-                borderColor="border.subtle"
-                justify="space-between"
-                align={{ base: "start", sm: "center" }}
-                direction={{ base: "column", sm: "row" }}
-                gap={3}
-              >
-                <HStack gap={3} align="start">
-                  <Flex
-                    boxSize={8}
-                    borderRadius="control"
-                    align="center"
-                    justify="center"
-                    bg="accent.subtle"
-                    color="accent"
-                    flexShrink={0}
-                  >
-                    <LuBookOpen size={15} />
-                  </Flex>
-                  <Box>
-                    <Text fontSize="sm" fontWeight="semibold" color="fg.default">
-                      {item.title}
-                    </Text>
-                    <Text fontSize="xs" color="fg.muted" mt={0.5}>
-                      {item.quotedText}
-                    </Text>
-                  </Box>
-                </HStack>
+            {mergedResources.map((item) => {
+              const showPdf = Boolean(item.pdfUrl);
+              const showPaperUrl =
+                Boolean(item.paperUrl) && item.paperUrl !== item.pdfUrl;
 
-                {item.paperUrl ? (
-                  <a href={item.paperUrl} target="_blank" rel="noreferrer">
-                    <Button size="xs" variant="outline" flexShrink={0}>
-                      Open Paper <LuArrowUpRight size={13} />
-                    </Button>
-                  </a>
-                ) : null}
-              </Flex>
-            ))}
-
-            {papers.map((paper) => {
-              const link = paper.url ?? paper.pdfUrl;
               return (
                 <Flex
-                  key={`paper-${paper.paperId}`}
+                  key={item.key}
                   p={4}
                   borderRadius="control"
                   bg="bg.canvas"
@@ -585,23 +621,55 @@ export function WorkspaceDetailView({
                   direction={{ base: "column", sm: "row" }}
                   gap={3}
                 >
-                  <Box>
-                    <Text fontSize="sm" fontWeight="semibold" color="fg.default">
-                      {paper.title}
-                    </Text>
-                    {paper.notes ? (
-                      <Text fontSize="xs" color="fg.muted" mt={0.5}>
-                        {paper.notes}
+                  <HStack gap={3} align="start">
+                    <Flex
+                      boxSize={8}
+                      borderRadius="control"
+                      align="center"
+                      justify="center"
+                      bg="accent.subtle"
+                      color="accent"
+                      flexShrink={0}
+                    >
+                      <LuBookOpen size={15} />
+                    </Flex>
+                    <Box>
+                      <Text
+                        fontSize="sm"
+                        fontWeight="semibold"
+                        color="fg.default"
+                      >
+                        {item.title}
                       </Text>
+                      {item.meta ? (
+                        <Text fontSize="2xs" color="fg.subtle" mt={0.5}>
+                          {item.meta}
+                        </Text>
+                      ) : null}
+                      {item.subtitle ? (
+                        <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                          {item.subtitle}
+                        </Text>
+                      ) : null}
+                    </Box>
+                  </HStack>
+
+                  <HStack gap={2} flexShrink={0}>
+                    {showPdf ? (
+                      <a href={item.pdfUrl!} target="_blank" rel="noreferrer">
+                        <Button size="xs" variant="outline">
+                          Read PDF <LuArrowUpRight size={13} />
+                        </Button>
+                      </a>
                     ) : null}
-                  </Box>
-                  {link ? (
-                    <a href={link} target="_blank" rel="noreferrer">
-                      <Button size="xs" variant="outline" flexShrink={0}>
-                        Open Paper <LuArrowUpRight size={13} />
-                      </Button>
-                    </a>
-                  ) : null}
+                    {showPaperUrl ? (
+                      <a href={item.paperUrl!} target="_blank" rel="noreferrer">
+                        <Button size="xs" variant="solid">
+                          Open Paper <LuArrowUpRight size={13} />
+                        </Button>
+                      </a>
+                    ) : null}
+                  </HStack>
                 </Flex>
               );
             })}
