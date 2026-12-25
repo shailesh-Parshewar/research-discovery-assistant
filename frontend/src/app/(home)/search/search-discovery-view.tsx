@@ -1,7 +1,10 @@
 "use client";
 
+import { toaster } from "@/components/ui/toaster";
+import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
 import { usePaperSearch } from "@/utils/use-paper-search";
+import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
 import {
   Badge,
   Box,
@@ -18,16 +21,19 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
   LuArrowUpRight,
+  LuBookmark,
   LuBookOpen,
   LuFilter,
+  LuFolderPlus,
   LuSearch,
   LuSparkles,
   LuX,
 } from "react-icons/lu";
+import { AddToWorkspaceModal } from "./add-to-workspace-modal";
 
 type SortMode = "relevant" | "newest" | "cited";
 
@@ -35,17 +41,36 @@ function getPaperKey(paper: NormalizedPaper): string {
   return `${paper.source}:${paper.externalId}`;
 }
 
-export function SearchDiscoveryView() {
+export function SearchDiscoveryView({
+  workspaces = [],
+}: {
+  workspaces?: UserWorkspaceMembership[];
+}) {
   const { activeParams, submitSearch, data, error, isLoading, isFetching } =
     usePaperSearch();
 
   const [openAccessOnly, setOpenAccessOnly] = useState(false);
+  const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [modalPaper, setModalPaper] = useState<NormalizedPaper | null>(null);
   const [fromYear, setFromYear] = useState<string>("");
   const [authorFilter, setAuthorFilter] = useState("");
   const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
     []
   );
   const [sortBy, setSortBy] = useState<SortMode>("relevant");
+
+  useEffect(() => {
+    let active = true;
+    fetchBookmarks().then((items) => {
+      if (active && items.length > 0) {
+        setBookmarkedIds(items.map((item) => item.externalId));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const availableSources = useMemo(() => {
     if (!data?.sources) return [];
@@ -59,6 +84,9 @@ export function SearchDiscoveryView() {
 
     const filtered = raw.filter((paper) => {
       if (openAccessOnly && !paper.openAccess) return false;
+      if (bookmarkedOnly && !bookmarkedIds.includes(paper.externalId)) {
+        return false;
+      }
       if (
         minYear &&
         !Number.isNaN(minYear) &&
@@ -93,14 +121,54 @@ export function SearchDiscoveryView() {
       );
     }
     return filtered;
-  }, [data, openAccessOnly, fromYear, authorFilter, selectedSources, sortBy]);
+  }, [
+    data,
+    openAccessOnly,
+    bookmarkedOnly,
+    bookmarkedIds,
+    fromYear,
+    authorFilter,
+    selectedSources,
+    sortBy,
+  ]);
 
   const handleResetFilters = () => {
     setOpenAccessOnly(false);
+    setBookmarkedOnly(false);
     setFromYear("");
     setAuthorFilter("");
     setSelectedSources([]);
     setSortBy("relevant");
+  };
+
+  const handleToggleBookmark = async (paper: NormalizedPaper) => {
+    const isBookmarked = bookmarkedIds.includes(paper.externalId);
+    setBookmarkedIds((prev) =>
+      isBookmarked
+        ? prev.filter((id) => id !== paper.externalId)
+        : [...prev, paper.externalId]
+    );
+
+    await toggleBookmarkApi(
+      {
+        externalId: paper.externalId,
+        title: paper.title,
+        url: paper.url,
+        pdfUrl: paper.pdfUrl,
+        doi: paper.doi,
+        authors: paper.authors,
+        publicationYear: paper.publicationYear,
+        venue: paper.venue,
+        abstract: paper.abstract,
+      },
+      isBookmarked
+    );
+
+    toaster.create({
+      type: "success",
+      title: isBookmarked ? "Bookmark removed" : "Paper bookmarked",
+      description: paper.title,
+    });
   };
 
   const toggleSource = (db: ResearchDatabaseId) => {
@@ -225,7 +293,7 @@ export function SearchDiscoveryView() {
                 </Button>
               </Flex>
 
-              {/* Open Access */}
+              {/* Open Access & Bookmarks */}
               <Box>
                 <Text
                   fontSize="xs"
@@ -235,22 +303,40 @@ export function SearchDiscoveryView() {
                 >
                   Availability
                 </Text>
-                <Box
-                  as="label"
-                  display="flex"
-                  alignItems="center"
-                  gap={2.5}
-                  cursor="pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={openAccessOnly}
-                    onChange={(e) => setOpenAccessOnly(e.target.checked)}
-                  />
-                  <Text fontSize="sm" color="fg.muted">
-                    Open access only
-                  </Text>
-                </Box>
+                <Stack gap={2}>
+                  <Box
+                    as="label"
+                    display="flex"
+                    alignItems="center"
+                    gap={2.5}
+                    cursor="pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={openAccessOnly}
+                      onChange={(e) => setOpenAccessOnly(e.target.checked)}
+                    />
+                    <Text fontSize="sm" color="fg.muted">
+                      Open access only
+                    </Text>
+                  </Box>
+                  <Box
+                    as="label"
+                    display="flex"
+                    alignItems="center"
+                    gap={2.5}
+                    cursor="pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={bookmarkedOnly}
+                      onChange={(e) => setBookmarkedOnly(e.target.checked)}
+                    />
+                    <Text fontSize="sm" color="fg.muted">
+                      Bookmarked ({bookmarkedIds.length})
+                    </Text>
+                  </Box>
+                </Stack>
               </Box>
 
               {/* Earliest Publication Year */}
@@ -644,7 +730,29 @@ export function SearchDiscoveryView() {
                           {paper.doi ? <Text>DOI: {paper.doi}</Text> : null}
                         </HStack>
 
-                        <HStack gap={2}>
+                        <HStack gap={2} flexWrap="wrap">
+                          <Button
+                            size="xs"
+                            variant={
+                              bookmarkedIds.includes(paper.externalId)
+                                ? "solid"
+                                : "outline"
+                            }
+                            onClick={() => void handleToggleBookmark(paper)}
+                          >
+                            <LuBookmark size={13} />
+                            {bookmarkedIds.includes(paper.externalId)
+                              ? "Bookmarked"
+                              : "Bookmark"}
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => setModalPaper(paper)}
+                          >
+                            <LuFolderPlus size={13} />
+                            Add to Workspace
+                          </Button>
                           {paper.pdfUrl ? (
                             <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
                               <Button size="xs" variant="outline">
@@ -664,11 +772,27 @@ export function SearchDiscoveryView() {
                     </Box>
                   );
                 })}
+                <Flex
+                  align="center"
+                  justify="center"
+                  gap={2}
+                  py={4}
+                  color="fg.subtle"
+                  fontSize="xs"
+                >
+                  <LuSparkles size={13} />
+                  <Text>Curated for your curiosity. Powered by AI.</Text>
+                </Flex>
               </Stack>
             )}
           </Stack>
         </GridItem>
       </Grid>
+      <AddToWorkspaceModal
+        paper={modalPaper}
+        workspaces={workspaces}
+        onClose={() => setModalPaper(null)}
+      />
     </Stack>
   );
 }

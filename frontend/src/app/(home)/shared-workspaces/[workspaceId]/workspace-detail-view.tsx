@@ -1,0 +1,537 @@
+"use client";
+
+import { Can } from "@/components/ui/can";
+import { toaster } from "@/components/ui/toaster";
+import { PermissionDeniedError, withPermission } from "@/utils/rbac";
+import type { WorkspaceDetail } from "@/utils/workspace.actions";
+import {
+  stageCitationInWorkspace,
+  type StagedCitationItem,
+} from "@/utils/workspace.client";
+import {
+  Badge,
+  Box,
+  Button,
+  Field,
+  Flex,
+  Heading,
+  HStack,
+  Input,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  LuArrowRight,
+  LuArrowUpRight,
+  LuBookOpen,
+  LuCirclePlus,
+  LuFolder,
+  LuUsers,
+} from "react-icons/lu";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function WorkspaceDetailView({
+  workspace,
+}: {
+  workspace: WorkspaceDetail;
+}) {
+  const [citations, setCitations] = useState<StagedCitationItem[]>(
+    workspace.citations ?? []
+  );
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [citationTitle, setCitationTitle] = useState("");
+  const [citationUrl, setCitationUrl] = useState("");
+  const [citationNote, setCitationNote] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const papers = workspace.papers ?? [];
+  const members = workspace.members ?? [];
+
+  const handleAddCitation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!citationTitle.trim() || !citationUrl.trim()) return;
+
+    setIsSaving(true);
+    try {
+      const guardedStage = withPermission(
+        workspace.role,
+        "citations:stage",
+        () =>
+          stageCitationInWorkspace(workspace.id, {
+            title: citationTitle.trim(),
+            paperUrl: citationUrl.trim(),
+            quotedText:
+              citationNote.trim() || `Reference link: ${citationUrl.trim()}`,
+          }),
+        {
+          onDenied: (err) => {
+            toaster.create({
+              type: "error",
+              title: "Permission denied",
+              description: err.message,
+            });
+          },
+        }
+      );
+
+      const res = await guardedStage();
+      if (!res.ok) {
+        toaster.create({
+          type: "error",
+          title: "Could not add citation",
+          description: res.error ?? "Please try again.",
+        });
+        return;
+      }
+
+      const created: StagedCitationItem = res.data ?? {
+        id: Date.now(),
+        workspaceId: workspace.id,
+        title: citationTitle.trim(),
+        paperUrl: citationUrl.trim(),
+        quotedText:
+          citationNote.trim() || `Reference link: ${citationUrl.trim()}`,
+        createdAt: new Date().toISOString(),
+      };
+
+      setCitations((prev) => [created, ...prev]);
+      setCitationTitle("");
+      setCitationUrl("");
+      setCitationNote("");
+      setShowAddForm(false);
+      toaster.create({
+        type: "success",
+        title: "Citation added",
+        description: `"${created.title}" is now available in this workspace.`,
+      });
+    } catch (err) {
+      if (!(err instanceof PermissionDeniedError)) {
+        toaster.create({
+          type: "error",
+          title: "Failed to add citation",
+          description: "Unexpected error while saving citation.",
+        });
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Stack gap={6}>
+      {/* Workspace Overview & Team Members */}
+      <SimpleGrid columns={{ base: 1, lg: 2 }} gap={5}>
+        <Box
+          layerStyle="surface"
+          p={6}
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border"
+        >
+          <HStack gap={3} mb={4}>
+            <Flex
+              boxSize={10}
+              borderRadius="control"
+              align="center"
+              justify="center"
+              bg="accent.subtle"
+              color="accent"
+            >
+              <LuUsers size={19} />
+            </Flex>
+            <Heading size="md" color="fg.default">
+              Workspace Overview
+            </Heading>
+          </HStack>
+
+          <Stack gap={3}>
+            <Flex justify="space-between">
+              <Text fontSize="sm" color="fg.muted">
+                Owner
+              </Text>
+              <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                {workspace.ownerName || "Workspace Owner"}
+              </Text>
+            </Flex>
+            <Flex justify="space-between">
+              <Text fontSize="sm" color="fg.muted">
+                Team members
+              </Text>
+              <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                {members.length || 1}
+              </Text>
+            </Flex>
+            <Flex justify="space-between">
+              <Text fontSize="sm" color="fg.muted">
+                Visibility
+              </Text>
+              <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                {workspace.visibility === "shared" ? "Shared" : "Private"}
+              </Text>
+            </Flex>
+            <Flex justify="space-between">
+              <Text fontSize="sm" color="fg.muted">
+                Available citations &amp; papers
+              </Text>
+              <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                {citations.length + papers.length}
+              </Text>
+            </Flex>
+            <Flex justify="space-between">
+              <Text fontSize="sm" color="fg.muted">
+                Last updated
+              </Text>
+              <Text fontSize="sm" fontWeight="medium" color="fg.default">
+                {formatDate(workspace.updatedAt)}
+              </Text>
+            </Flex>
+          </Stack>
+        </Box>
+
+        <Box
+          layerStyle="surface"
+          p={6}
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border"
+          display="flex"
+          flexDirection="column"
+          justifyContent="space-between"
+          gap={4}
+        >
+          <Box>
+            <Flex justify="space-between" align="center" mb={4}>
+              <Heading size="md" color="fg.default">
+                Team Members
+              </Heading>
+              <Badge
+                bg="bg.subtle"
+                color="fg.muted"
+                borderWidth="1px"
+                borderColor="border"
+                borderRadius="control"
+                px={2}
+                py={0.5}
+                fontSize="xs"
+              >
+                {members.length || 1}
+              </Badge>
+            </Flex>
+
+            {members.length > 0 ? (
+              <Stack gap={3}>
+                {members.map((member) => (
+                  <Flex
+                    key={member.id}
+                    justify="space-between"
+                    align="center"
+                    gap={3}
+                  >
+                    <HStack gap={3}>
+                      <Flex
+                        boxSize={8}
+                        borderRadius="full"
+                        align="center"
+                        justify="center"
+                        bg="warning.subtle"
+                        color="warning"
+                        fontSize="xs"
+                        fontWeight="semibold"
+                      >
+                        {getInitials(member.username)}
+                      </Flex>
+                      <Box>
+                        <Text
+                          fontSize="sm"
+                          fontWeight="medium"
+                          color="fg.default"
+                        >
+                          {member.username}
+                        </Text>
+                        {member.email ? (
+                          <Text fontSize="xs" color="fg.muted">
+                            {member.email}
+                          </Text>
+                        ) : null}
+                      </Box>
+                    </HStack>
+                    <Badge
+                      bg="bg.subtle"
+                      color="fg.muted"
+                      borderRadius="control"
+                      px={2}
+                      py={0.5}
+                      fontSize="xs"
+                    >
+                      {member.role}
+                    </Badge>
+                  </Flex>
+                ))}
+              </Stack>
+            ) : (
+              <Text fontSize="sm" color="fg.muted">
+                You are viewing this workspace with{" "}
+                <Text as="span" fontWeight="semibold" color="fg.default">
+                  {workspace.role}
+                </Text>{" "}
+                permissions.
+              </Text>
+            )}
+          </Box>
+
+          <Can role={workspace.role} perform="members:manage">
+            <Link href="/create-workspace">
+              <Button size="sm" variant="outline" w="full">
+                <LuUsers size={15} />
+                Manage Members
+              </Button>
+            </Link>
+          </Can>
+        </Box>
+      </SimpleGrid>
+
+      {/* Available Citations & Shared Papers */}
+      <Box
+        layerStyle="surface"
+        p={6}
+        borderWidth="1px"
+        borderStyle="solid"
+        borderColor="border"
+      >
+        <Flex
+          justify="space-between"
+          align={{ base: "start", sm: "center" }}
+          direction={{ base: "column", sm: "row" }}
+          gap={3}
+          mb={5}
+        >
+          <Box>
+            <Heading size="md" color="fg.default">
+              Available Citations &amp; Shared Papers
+            </Heading>
+            <Text fontSize="xs" color="fg.muted" mt={0.5}>
+              Papers and reference links added by team members for this
+              workspace.
+            </Text>
+          </Box>
+
+          <HStack gap={2}>
+            <Can role={workspace.role} perform="citations:stage">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAddForm((prev) => !prev)}
+              >
+                <LuCirclePlus size={15} />
+                {showAddForm ? "Cancel" : "Add Citation Link"}
+              </Button>
+            </Can>
+            <Link href="/search">
+              <Button size="sm" variant="solid">
+                Discover Research <LuArrowRight size={14} />
+              </Button>
+            </Link>
+          </HStack>
+        </Flex>
+
+        {showAddForm ? (
+          <Box
+            p={4}
+            mb={5}
+            borderRadius="control"
+            bg="bg.canvas"
+            borderWidth="1px"
+            borderColor="border"
+          >
+            <form onSubmit={(e) => void handleAddCitation(e)}>
+              <Stack gap={3}>
+                <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
+                  <Field.Root>
+                    <Field.Label fontSize="xs" fontWeight="semibold">
+                      Paper Title
+                    </Field.Label>
+                    <Input
+                      size="sm"
+                      required
+                      value={citationTitle}
+                      onChange={(e) => setCitationTitle(e.target.value)}
+                      placeholder="e.g. Attention Is All You Need"
+                    />
+                  </Field.Root>
+                  <Field.Root>
+                    <Field.Label fontSize="xs" fontWeight="semibold">
+                      Paper URL
+                    </Field.Label>
+                    <Input
+                      type="url"
+                      size="sm"
+                      required
+                      value={citationUrl}
+                      onChange={(e) => setCitationUrl(e.target.value)}
+                      placeholder="https://arxiv.org/abs/1706.03762"
+                    />
+                  </Field.Root>
+                </SimpleGrid>
+                <Field.Root>
+                  <Field.Label fontSize="xs" fontWeight="semibold">
+                    Note / Citation Context (Optional)
+                  </Field.Label>
+                  <Input
+                    size="sm"
+                    value={citationNote}
+                    onChange={(e) => setCitationNote(e.target.value)}
+                    placeholder="Why this paper is relevant to the workspace"
+                  />
+                </Field.Root>
+                <Flex justify="flex-end">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="solid"
+                    loading={isSaving}
+                  >
+                    Save Citation Link
+                  </Button>
+                </Flex>
+              </Stack>
+            </form>
+          </Box>
+        ) : null}
+
+        {citations.length === 0 && papers.length === 0 ? (
+          <Flex
+            p={8}
+            direction="column"
+            align="center"
+            textAlign="center"
+            gap={3}
+            borderRadius="control"
+            bg="bg.canvas"
+            borderWidth="1px"
+            borderColor="border.subtle"
+          >
+            <Flex
+              boxSize={11}
+              borderRadius="control"
+              align="center"
+              justify="center"
+              bg="accent.subtle"
+              color="accent"
+            >
+              <LuFolder size={20} />
+            </Flex>
+            <Heading size="sm" color="fg.default">
+              No citations or papers added yet
+            </Heading>
+            <Text fontSize="xs" color="fg.muted" maxW="md">
+              Search for papers in Search &amp; Discovery and add them to this
+              workspace, or paste a paper link directly above.
+            </Text>
+          </Flex>
+        ) : (
+          <Stack gap={3}>
+            {citations.map((item) => (
+              <Flex
+                key={`citation-${item.id}`}
+                p={4}
+                borderRadius="control"
+                bg="bg.canvas"
+                borderWidth="1px"
+                borderColor="border.subtle"
+                justify="space-between"
+                align={{ base: "start", sm: "center" }}
+                direction={{ base: "column", sm: "row" }}
+                gap={3}
+              >
+                <HStack gap={3} align="start">
+                  <Flex
+                    boxSize={8}
+                    borderRadius="control"
+                    align="center"
+                    justify="center"
+                    bg="accent.subtle"
+                    color="accent"
+                    flexShrink={0}
+                  >
+                    <LuBookOpen size={15} />
+                  </Flex>
+                  <Box>
+                    <Text fontSize="sm" fontWeight="semibold" color="fg.default">
+                      {item.title}
+                    </Text>
+                    <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                      {item.quotedText}
+                    </Text>
+                  </Box>
+                </HStack>
+
+                {item.paperUrl ? (
+                  <a href={item.paperUrl} target="_blank" rel="noreferrer">
+                    <Button size="xs" variant="outline" flexShrink={0}>
+                      Open Paper <LuArrowUpRight size={13} />
+                    </Button>
+                  </a>
+                ) : null}
+              </Flex>
+            ))}
+
+            {papers.map((paper) => {
+              const link = paper.url ?? paper.pdfUrl;
+              return (
+                <Flex
+                  key={`paper-${paper.paperId}`}
+                  p={4}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  justify="space-between"
+                  align={{ base: "start", sm: "center" }}
+                  direction={{ base: "column", sm: "row" }}
+                  gap={3}
+                >
+                  <Box>
+                    <Text fontSize="sm" fontWeight="semibold" color="fg.default">
+                      {paper.title}
+                    </Text>
+                    {paper.notes ? (
+                      <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                        {paper.notes}
+                      </Text>
+                    ) : null}
+                  </Box>
+                  {link ? (
+                    <a href={link} target="_blank" rel="noreferrer">
+                      <Button size="xs" variant="outline" flexShrink={0}>
+                        Open Paper <LuArrowUpRight size={13} />
+                      </Button>
+                    </a>
+                  ) : null}
+                </Flex>
+              );
+            })}
+          </Stack>
+        )}
+      </Box>
+    </Stack>
+  );
+}
