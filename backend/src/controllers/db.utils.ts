@@ -3,6 +3,7 @@ import type {
   BookmarkPaperInput,
   StageCitationInput,
 } from "../middleware/schema";
+import crypto from "node:crypto";
 import { db } from "../prisma/db";
 
 /**
@@ -42,6 +43,7 @@ export const WorkspacePaper = db.orm.public.WorkspacePaper
  */
 export const StagedCitation = db.orm.public.StagedCitation
 export const UserBookmark = db.orm.public.UserBookmark
+export const PaperRelevance = db.orm.public.PaperRelevance
 
 /**
  * 
@@ -369,3 +371,105 @@ export const stageCitationInWorkspaceDb = async (
       paperUrl: input.paperUrl ?? null,
     });
   });
+
+export function computeQueryHash(query: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(query.trim().toLowerCase())
+    .digest("hex");
+}
+
+/**
+ * Looks up a cached `PaperRelevance` explanation for a paper + query hash,
+ * returning null if not cached or if the table has not been migrated yet.
+ */
+export async function getCachedPaperRelevance(input: {
+  doi?: string | null | undefined;
+  title: string;
+  query: string;
+}) {
+  try {
+    const paper = input.doi
+      ? await Paper.whereUnique({ doi: input.doi }).first()
+      : await Paper.where({ title: input.title }).first();
+    if (!paper) return null;
+
+    const queryHash = computeQueryHash(input.query);
+    const cached = await PaperRelevance.where({
+      paperId: paper.id,
+      queryHash,
+    }).first();
+
+    if (!cached) return null;
+    return {
+      paperId: cached.paperId,
+      summary: cached.summary,
+      keyPoints: cached.keyPoints ?? [],
+      probedSource: cached.probedSource ?? "metadata",
+      usedLlm: cached.usedLlm,
+      cached: true,
+    };
+  } catch (error) {
+    console.log("PaperRelevance cache lookup skipped:", error);
+    return null;
+  }
+}
+
+/**
+ * Persists a generated `PaperRelevance` explanation for a paper + query.
+ */
+export async function savePaperRelevance(input: {
+  doi?: string | null | undefined;
+  title: string;
+  abstract?: string | null | undefined;
+  venue?: string | null | undefined;
+  url?: string | null | undefined;
+  pdfUrl?: string | null | undefined;
+  query: string;
+  summary: string;
+  keyPoints: string[];
+  probedSource: string;
+  usedLlm: boolean;
+}) {
+  try {
+    const queryHash = computeQueryHash(input.query);
+    await db.transaction(async (tx) => {
+      const paper = await findOrCreatePaperInTx(tx, {
+        title: input.title,
+        doi: input.doi,
+        abstract: input.abstract,
+        venue: input.venue,
+        pdfUrl: input.pdfUrl,
+        url: input.url,
+      });
+
+      const existing = await tx.orm.public.PaperRelevance.where({
+        paperId: paper.id,
+        queryHash,
+      }).first();
+
+      if (existing) {
+        await tx.orm.public.PaperRelevance.whereUnique({
+          id: existing.id,
+        }).update({
+          summary: input.summary,
+          keyPoints: input.keyPoints,
+          probedSource: input.probedSource,
+          usedLlm: input.usedLlm,
+        });
+      } else {
+        await tx.orm.public.PaperRelevance.create({
+          paperId: paper.id,
+          queryHash,
+          queryText: input.query.trim(),
+          summary: input.summary,
+          keyPoints: input.keyPoints,
+          probedSource: input.probedSource,
+          usedLlm: input.usedLlm,
+        });
+      }
+    });
+  } catch (error) {
+    console.log("PaperRelevance persistence skipped:", error);
+  }
+}

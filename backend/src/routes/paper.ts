@@ -1,6 +1,13 @@
 import { Router } from "express";
-import { comparePapers, lookupPaper } from "../controllers/paper";
-import { comparePapersSchema } from "../middleware/schema";
+import {
+  comparePapers,
+  explainPaperRelevanceHandler,
+  lookupPaper,
+} from "../controllers/paper";
+import {
+  comparePapersSchema,
+  paperRelevanceSchema,
+} from "../middleware/schema";
 import { validateBody } from "../middleware/validateBodySchema";
 import { verifyAuthToken } from "../utils/jwt";
 
@@ -12,6 +19,12 @@ paperRouter.post(
   verifyAuthToken,
   validateBody(comparePapersSchema),
   comparePapers
+);
+paperRouter.post(
+  "/relevance",
+  verifyAuthToken,
+  validateBody(paperRelevanceSchema),
+  explainPaperRelevanceHandler
 );
 
 export default paperRouter;

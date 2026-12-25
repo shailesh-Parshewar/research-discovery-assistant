@@ -1,9 +1,17 @@
-import type { comparePapersSchema } from "../middleware/schema";
+import type {
+  comparePapersSchema,
+  paperRelevanceSchema,
+} from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { comparePapersFromExtracted } from "../services/paperComparison";
 import { extractPaperFromUrl } from "../services/paperExtractor";
+import { explainPaperRelevance } from "../services/paperRelevance";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
-import { Paper } from "./db.utils";
+import {
+  getCachedPaperRelevance,
+  Paper,
+  savePaperRelevance,
+} from "./db.utils";
 
 export const comparePapers: AuthenticatedValidatedRequestHandler<
   typeof comparePapersSchema
@@ -82,6 +90,50 @@ export const lookupPaper: AuthenticatedRequestHandler = async (req, res) => {
     });
   } catch (error) {
     console.log("Error (lookupPaper):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const explainPaperRelevanceHandler: AuthenticatedValidatedRequestHandler<
+  typeof paperRelevanceSchema
+> = async (req, res) => {
+  try {
+    const { query, doi, title, abstract, venue, url, pdfUrl } = req.body;
+
+    const cached = await getCachedPaperRelevance({ doi, title, query });
+    if (cached) {
+      return res.status(200).json({ message: "ok", data: cached });
+    }
+
+    const explanation = await explainPaperRelevance({
+      query,
+      title,
+      abstract,
+      venue,
+      url,
+      pdfUrl,
+    });
+
+    await savePaperRelevance({
+      doi,
+      title,
+      abstract,
+      venue,
+      url,
+      pdfUrl,
+      query,
+      summary: explanation.summary,
+      keyPoints: explanation.keyPoints,
+      probedSource: explanation.probedSource,
+      usedLlm: explanation.usedLlm,
+    });
+
+    return res.status(200).json({
+      message: "ok",
+      data: { ...explanation, cached: false },
+    });
+  } catch (error) {
+    console.log("Error (explainPaperRelevance):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };

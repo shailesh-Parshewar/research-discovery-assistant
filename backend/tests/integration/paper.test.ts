@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const serviceMocks = vi.hoisted(() => ({
   extractPaperFromUrl: vi.fn(),
   comparePapersFromExtracted: vi.fn(),
+  explainPaperRelevance: vi.fn(),
   paperFirst: vi.fn(),
+  paperCreate: vi.fn(),
+  paperRelevanceFirst: vi.fn(),
+  paperRelevanceCreate: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -22,9 +26,47 @@ vi.mock("../../src/prisma/db", () => ({
         SearchHistory: { create: vi.fn() },
         Paper: {
           whereUnique: () => ({ first: serviceMocks.paperFirst }),
+          where: () => ({ first: serviceMocks.paperFirst }),
+          create: serviceMocks.paperCreate,
+        },
+        PaperRelevance: {
+          where: () => ({ first: serviceMocks.paperRelevanceFirst }),
+          create: serviceMocks.paperRelevanceCreate,
         },
       },
     },
+    transaction: async (
+      cb: (tx: {
+        orm: {
+          public: {
+            Paper: {
+              whereUnique: () => { first: typeof serviceMocks.paperFirst };
+              create: typeof serviceMocks.paperCreate;
+            };
+            PaperRelevance: {
+              where: () => { first: typeof serviceMocks.paperRelevanceFirst };
+              whereUnique: () => { update: ReturnType<typeof vi.fn> };
+              create: typeof serviceMocks.paperRelevanceCreate;
+            };
+          };
+        };
+      }) => Promise<unknown>
+    ) =>
+      await cb({
+        orm: {
+          public: {
+            Paper: {
+              whereUnique: () => ({ first: serviceMocks.paperFirst }),
+              create: serviceMocks.paperCreate,
+            },
+            PaperRelevance: {
+              where: () => ({ first: serviceMocks.paperRelevanceFirst }),
+              whereUnique: () => ({ update: vi.fn() }),
+              create: serviceMocks.paperRelevanceCreate,
+            },
+          },
+        },
+      }),
   },
 }));
 
@@ -34,6 +76,10 @@ vi.mock("../../src/services/paperExtractor", () => ({
 
 vi.mock("../../src/services/paperComparison", () => ({
   comparePapersFromExtracted: serviceMocks.comparePapersFromExtracted,
+}));
+
+vi.mock("../../src/services/paperRelevance", () => ({
+  explainPaperRelevance: serviceMocks.explainPaperRelevance,
 }));
 
 import app from "../../src/app";
@@ -175,5 +221,65 @@ describe("POST /papers/compare", () => {
     expect(res.status).toBe(200);
     expect(res.body.data.title).toBe("Paper Title");
     expect(res.body.data.abstract).toBe("Detailed abstract.");
+  });
+
+  it("POST /papers/relevance returns cached explanation when present and generates + persists on miss", async () => {
+    serviceMocks.paperFirst.mockResolvedValueOnce({
+      id: 12,
+      doi: "10.1000/test",
+      title: "RAG Survey",
+    });
+    serviceMocks.paperRelevanceFirst.mockResolvedValueOnce({
+      paperId: 12,
+      summary: "Cached relevance summary.",
+      keyPoints: ["Point 1", "Point 2"],
+      probedSource: "html",
+      usedLlm: true,
+    });
+
+    const cachedRes = await request(app)
+      .post("/papers/relevance")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        query: "retrieval augmented generation",
+        doi: "10.1000/test",
+        title: "RAG Survey",
+      });
+
+    expect(cachedRes.status).toBe(200);
+    expect(cachedRes.body.data).toMatchObject({
+      summary: "Cached relevance summary.",
+      cached: true,
+    });
+    expect(serviceMocks.explainPaperRelevance).not.toHaveBeenCalled();
+
+    serviceMocks.paperFirst.mockResolvedValueOnce(null);
+    serviceMocks.explainPaperRelevance.mockResolvedValueOnce({
+      summary: "Probed full text and matched RAG architecture.",
+      keyPoints: ["Dense passage retrieval", "Generator grounding"],
+      probedSource: "html",
+      usedLlm: true,
+    });
+    serviceMocks.paperFirst.mockResolvedValueOnce({ id: 12 });
+    serviceMocks.paperRelevanceFirst.mockResolvedValueOnce(null);
+    serviceMocks.paperRelevanceCreate.mockResolvedValueOnce({ id: 9 });
+
+    const freshRes = await request(app)
+      .post("/papers/relevance")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        query: "retrieval augmented generation",
+        doi: "10.1000/test",
+        title: "RAG Survey",
+        url: "https://arxiv.org/abs/2312.10997",
+      });
+
+    expect(freshRes.status).toBe(200);
+    expect(freshRes.body.data).toMatchObject({
+      summary: "Probed full text and matched RAG architecture.",
+      probedSource: "html",
+      cached: false,
+    });
+    expect(serviceMocks.paperRelevanceCreate).toHaveBeenCalledTimes(1);
   });
 });

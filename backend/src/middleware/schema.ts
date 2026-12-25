@@ -125,6 +125,17 @@ export const updateProfileSchema = z.object({
     .max(50, "Username must be at most 50 characters"),
 });
 
+export const paperRelevanceSchema = z.object({
+  query: z.string().trim().min(1, "Search query is required").max(500),
+  doi: z.string().trim().max(255).nullable().optional(),
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  abstract: z.string().trim().nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+});
+
+export type PaperRelevanceInput = z.infer<typeof paperRelevanceSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type BookmarkPaperInput = z.infer<typeof bookmarkPaperSchema>;
 export type InviteMembersInput = z.infer<typeof inviteMembersSchema>;
