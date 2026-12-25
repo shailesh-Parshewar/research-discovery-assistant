@@ -1,14 +1,18 @@
-import { getCurrentUser } from "@/utils/auth.actions"
-import { Box } from "@chakra-ui/react"
-import { redirect } from "next/navigation"
+import { getCurrentUser } from "@/utils/auth.actions";
+import { getUserWorkspaces } from "@/utils/workspace.actions";
+import { redirect } from "next/navigation";
+import { MyCollectionsView } from "./my-collections-view";
 
-export const instant = false
+export const instant = false;
 
 const page = async () => {
-    if(!(await getCurrentUser())) redirect("/sign-in")
-  return (
-    <Box>page</Box>
-  )
-}
+  const [user, workspaces] = await Promise.all([
+    getCurrentUser(),
+    getUserWorkspaces(),
+  ]);
+  if (!user) redirect("/sign-in");
 
-export default page
+  return <MyCollectionsView workspaces={workspaces} />;
+};
+
+export default page;
