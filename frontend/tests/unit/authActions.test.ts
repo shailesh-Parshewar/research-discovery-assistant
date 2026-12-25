@@ -18,6 +18,7 @@ vi.mock("react", async (importOriginal) => {
 
 import { SignUpSchema } from "@/app/(auth)/form";
 import { getCurrentUser } from "@/utils/auth.actions";
+import { updateProfileApi } from "@/utils/auth.client";
 
 describe("getCurrentUser", () => {
   beforeEach(() => {
@@ -128,5 +129,38 @@ describe("SignUpSchema", () => {
         password: "weak",
       }).success
     ).toBe(false);
+  });
+});
+
+describe("updateProfileApi", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("patches /api/auth/profile and returns updated profile", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: "ok",
+          data: { userId: 1, email: "a@b.com", username: "Dr. Alice" },
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await updateProfileApi("Dr. Alice");
+    expect(res).toEqual({
+      ok: true,
+      data: { userId: 1, email: "a@b.com", username: "Dr. Alice" },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/profile",
+      expect.objectContaining({
+        method: "PATCH",
+        credentials: "include",
+        body: JSON.stringify({ username: "Dr. Alice" }),
+      })
+    );
   });
 });
