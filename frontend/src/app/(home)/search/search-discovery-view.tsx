@@ -324,7 +324,7 @@ export function SearchDiscoveryView({
             borderStyle="solid"
             borderColor="border"
             position={{ base: "static", lg: "sticky" }}
-            top={{ lg: "max(16px, calc(50vh - 220px))" }}
+            top={{ lg: 4 }}
           >
             <Stack gap={5}>
               <Flex
