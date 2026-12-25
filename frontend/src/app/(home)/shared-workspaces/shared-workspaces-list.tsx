@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/ui/can";
 import type {
   RecentWorkspace,
   UserWorkspaceMembership,
@@ -226,11 +227,13 @@ function WorkspaceHubCard({
             </Button>
           </Link>
           {showManage ? (
-            <Link href={`/shared-workspaces/${id}?manage=members`}>
-              <Button variant="outline" size="md">
-                Manage Members
-              </Button>
-            </Link>
+            <Can role={role} perform="members:manage">
+              <Link href={`/shared-workspaces/${id}?manage=members`}>
+                <Button variant="outline" size="md">
+                  Manage Members
+                </Button>
+              </Link>
+            </Can>
           ) : null}
         </HStack>
       </Stack>
