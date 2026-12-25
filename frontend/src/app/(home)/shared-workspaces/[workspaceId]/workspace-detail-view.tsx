@@ -618,6 +618,18 @@ export function WorkspaceDetailView({
                   bg="bg.canvas"
                   borderWidth="1px"
                   borderColor="border.subtle"
+                  cursor={item.paperId ? "pointer" : undefined}
+                  _hover={
+                    item.paperId
+                      ? { borderColor: "border.hover", boxShadow: "elevated" }
+                      : undefined
+                  }
+                  transition="border-color 150ms ease, box-shadow 150ms ease"
+                  onClick={() => {
+                    if (item.paperId) {
+                      router.push(`/paper?id=${item.paperId}`);
+                    }
+                  }}
                   justify="space-between"
                   align={{ base: "start", sm: "center" }}
                   direction={{ base: "column", sm: "row" }}
@@ -670,7 +682,11 @@ export function WorkspaceDetailView({
                     </Box>
                   </HStack>
 
-                  <HStack gap={2} flexShrink={0}>
+                  <HStack
+                    gap={2}
+                    flexShrink={0}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {showPdf ? (
                       <a href={item.pdfUrl!} target="_blank" rel="noreferrer">
                         <Button size="xs" variant="outline">

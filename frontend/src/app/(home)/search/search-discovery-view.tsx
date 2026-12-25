@@ -24,6 +24,7 @@ import {
 } from "@chakra-ui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
@@ -61,6 +62,7 @@ export function SearchDiscoveryView({
 }: {
   workspaces?: UserWorkspaceMembership[];
 }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { activeParams, submitSearch, data, error, isLoading, isFetching } =
     usePaperSearch();
@@ -823,12 +825,16 @@ export function SearchDiscoveryView({
                   );
                   const selectionDisabled =
                     !targetUrl || (selectedPapers.length >= 2 && !isSelected);
+                  const paperHref = paper.doi
+                    ? `/paper?doi=${encodeURIComponent(paper.doi)}`
+                    : "/paper";
 
                   return (
                     <Box
                       key={paperKey}
                       layerStyle="surface"
                       p={5}
+                      cursor="pointer"
                       borderWidth="1px"
                       borderStyle="solid"
                       borderColor={isSelected ? "border.hover" : "border"}
@@ -837,6 +843,10 @@ export function SearchDiscoveryView({
                         boxShadow: "elevated",
                       }}
                       transition="border-color 150ms ease, box-shadow 150ms ease"
+                      onClick={() => {
+                        saveActivePaperForView(paper);
+                        router.push(paperHref);
+                      }}
                     >
                       <Flex
                         justify="space-between"
@@ -845,14 +855,21 @@ export function SearchDiscoveryView({
                         mb={2}
                         flexWrap="wrap"
                       >
-                        <HStack gap={2} flexWrap="wrap">
+                        <HStack
+                          gap={2}
+                          flexWrap="wrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Box asChild>
                             <button
                               type="button"
                               aria-label={`Select ${paper.title} for comparison`}
                               aria-pressed={isSelected}
                               disabled={selectionDisabled}
-                              onClick={() => toggleSelectPaper(paper)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSelectPaper(paper);
+                              }}
                               title={
                                 !targetUrl
                                   ? "No URL available for comparison"
@@ -993,7 +1010,11 @@ export function SearchDiscoveryView({
                           {paper.doi ? <Text>DOI: {paper.doi}</Text> : null}
                         </HStack>
 
-                        <HStack gap={2} flexWrap="wrap">
+                        <HStack
+                          gap={2}
+                          flexWrap="wrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Button
                             size="xs"
                             variant={

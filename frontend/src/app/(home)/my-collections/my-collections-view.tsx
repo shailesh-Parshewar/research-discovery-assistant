@@ -27,6 +27,7 @@ import {
 } from "@chakra-ui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
@@ -60,6 +61,7 @@ export function MyCollectionsView({
 }: {
   workspaces?: UserWorkspaceMembership[];
 }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [items, setItems] = useState<BookmarkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -418,14 +420,25 @@ export function MyCollectionsView({
           <Stack gap={4}>
             {filteredItems.map((item) => {
               const targetUrl = item.url ?? item.pdfUrl;
+              const paperHref = item.id ? `/paper?id=${item.id}` : "/paper";
               return (
                 <Box
                   key={item.externalId}
                   layerStyle="surface"
                   p={5}
+                  cursor="pointer"
                   borderWidth="1px"
                   borderStyle="solid"
                   borderColor="border"
+                  _hover={{
+                    borderColor: "border.hover",
+                    boxShadow: "elevated",
+                  }}
+                  transition="border-color 150ms ease, box-shadow 150ms ease"
+                  onClick={() => {
+                    saveActivePaperForView(toNormalizedPaper(item));
+                    router.push(paperHref);
+                  }}
                 >
                   <Flex
                     justify="space-between"
@@ -500,7 +513,12 @@ export function MyCollectionsView({
                       ) : null}
                     </Box>
 
-                    <HStack gap={2} flexShrink={0} flexWrap="wrap">
+                    <HStack
+                      gap={2}
+                      flexShrink={0}
+                      flexWrap="wrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {targetUrl ? (
                         <a href={targetUrl} target="_blank" rel="noreferrer">
                           <Button size="xs" variant="outline">
