@@ -5,6 +5,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const serviceMocks = vi.hoisted(() => ({
   extractPaperFromUrl: vi.fn(),
   comparePapersFromExtracted: vi.fn(),
+  paperFirst: vi.fn(),
+}));
+
+vi.mock("../../src/prisma/db", () => ({
+  db: {
+    orm: {
+      public: {
+        User: { whereUnique: () => ({ first: vi.fn() }), create: vi.fn() },
+        Workspace: { where: () => ({ first: vi.fn() }) },
+        WorkspaceMember: {
+          where: () => ({
+            select: () => ({ include: () => ({ all: vi.fn() }) }),
+          }),
+        },
+        SearchHistory: { create: vi.fn() },
+        Paper: {
+          whereUnique: () => ({ first: serviceMocks.paperFirst }),
+        },
+      },
+    },
+  },
 }));
 
 vi.mock("../../src/services/paperExtractor", () => ({
@@ -133,5 +154,26 @@ describe("POST /papers/compare", () => {
     expect(res.body.data.summary).toBe("Both papers use self-attention.");
     expect(serviceMocks.extractPaperFromUrl).toHaveBeenCalledTimes(2);
     expect(serviceMocks.comparePapersFromExtracted).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET /papers/lookup returns normalized paper by id or doi", async () => {
+    serviceMocks.paperFirst.mockResolvedValueOnce({
+      id: 12,
+      doi: "10.1000/test",
+      title: "Paper Title",
+      abstract: "Detailed abstract.",
+      authors: ["Alice"],
+      publicationYear: 2024,
+      venue: "ICML",
+      pdfUrl: "https://example.com/paper.pdf",
+    });
+
+    const res = await request(app)
+      .get("/papers/lookup?id=12")
+      .set("Cookie", [signTestCookie()]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.title).toBe("Paper Title");
+    expect(res.body.data.abstract).toBe("Detailed abstract.");
   });
 });

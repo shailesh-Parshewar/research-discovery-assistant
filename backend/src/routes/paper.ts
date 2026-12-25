@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { comparePapers } from "../controllers/paper";
+import { comparePapers, lookupPaper } from "../controllers/paper";
 import { comparePapersSchema } from "../middleware/schema";
 import { validateBody } from "../middleware/validateBodySchema";
 import { verifyAuthToken } from "../utils/jwt";
 
 const paperRouter = Router();
 
+paperRouter.get("/lookup", verifyAuthToken, lookupPaper);
 paperRouter.post(
   "/compare",
   verifyAuthToken,

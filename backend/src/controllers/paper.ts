@@ -2,6 +2,8 @@ import type { comparePapersSchema } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { comparePapersFromExtracted } from "../services/paperComparison";
 import { extractPaperFromUrl } from "../services/paperExtractor";
+import type { AuthenticatedRequestHandler } from "../utils/jwt";
+import { Paper } from "./db.utils";
 
 export const comparePapers: AuthenticatedValidatedRequestHandler<
   typeof comparePapersSchema
@@ -28,6 +30,58 @@ export const comparePapers: AuthenticatedValidatedRequestHandler<
     return res.status(200).json({ message: "ok", data: comparison });
   } catch (error) {
     console.log("Error (comparePapers):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const lookupPaper: AuthenticatedRequestHandler = async (req, res) => {
+  try {
+    const rawId = Array.isArray(req.query["id"])
+      ? req.query["id"][0]
+      : req.query["id"];
+    const rawDoi = Array.isArray(req.query["doi"])
+      ? req.query["doi"][0]
+      : req.query["doi"];
+
+    const id = typeof rawId === "string" && rawId.trim() ? Number(rawId) : null;
+    const doi =
+      typeof rawDoi === "string" && rawDoi.trim() ? rawDoi.trim() : null;
+
+    if ((id === null || !Number.isInteger(id) || id <= 0) && !doi) {
+      return res
+        .status(400)
+        .json({ error: "A valid paper id or doi query parameter is required" });
+    }
+
+    const paper =
+      id !== null && Number.isInteger(id) && id > 0
+        ? await Paper.whereUnique({ id }).first()
+        : await Paper.whereUnique({ doi: doi! }).first();
+
+    if (!paper) {
+      return res.status(404).json({ error: "Paper not found" });
+    }
+
+    return res.status(200).json({
+      message: "ok",
+      data: {
+        source: "openalex",
+        externalId: paper.doi ? `doi:${paper.doi}` : `db:${paper.id}`,
+        id: paper.id,
+        doi: paper.doi,
+        title: paper.title,
+        abstract: paper.abstract,
+        authors: paper.authors ?? [],
+        publicationYear: paper.publicationYear,
+        venue: paper.venue,
+        url: paper.doi ? `https://doi.org/${paper.doi}` : paper.pdfUrl,
+        pdfUrl: paper.pdfUrl,
+        citationCount: null,
+        openAccess: Boolean(paper.pdfUrl),
+      },
+    });
+  } catch (error) {
+    console.log("Error (lookupPaper):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };
