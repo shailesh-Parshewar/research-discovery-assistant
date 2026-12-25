@@ -345,14 +345,16 @@ export function SearchDiscoveryView({
           </Box>
         </HStack>
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={focusTopSearch}
-          flexShrink={0}
-        >
-          Edit query <LuArrowRight size={14} />
-        </Button>
+        <HStack gap={2} flexShrink={0}>
+          <Link href="/search-history">
+            <Button size="sm" variant="ghost">
+              History
+            </Button>
+          </Link>
+          <Button size="sm" variant="outline" onClick={focusTopSearch}>
+            Edit query <LuArrowRight size={14} />
+          </Button>
+        </HStack>
       </Flex>
 
       {/* Main Discovery Grid */}

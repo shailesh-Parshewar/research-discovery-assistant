@@ -96,3 +96,41 @@ export async function searchPapersApi(
 
   return payload.data;
 }
+
+export type SearchHistoryItem = {
+  id: number;
+  queryText: string;
+  filtersJson?: {
+    databases?: ResearchDatabaseId[];
+    limit?: number;
+    openAccessOnly?: boolean;
+    fromYear?: number;
+    toYear?: number;
+    searchMode?: "semantic" | "keyword";
+  } | null;
+  resultCount: number;
+  createdAt: string;
+};
+
+/**
+ * Fetches recent search queries for the authenticated user via `GET /api/search/history`.
+ */
+export async function fetchSearchHistoryApi(
+  limit = 25
+): Promise<SearchHistoryItem[]> {
+  const res = await fetch(`/api/search/history?limit=${limit}`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to load search history.");
+  }
+
+  const payload = (await res.json().catch(() => null)) as {
+    data?: SearchHistoryItem[];
+  } | null;
+
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
