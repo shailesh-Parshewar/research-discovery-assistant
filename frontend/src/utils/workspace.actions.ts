@@ -68,8 +68,11 @@ export async function getUserWorkspaces(): Promise<UserWorkspaceMembership[]> {
 
 export type WorkspaceInvitationItem = {
   id: number;
-  workspaceName: string;
-  invitedByName: string;
+  workspaceId?: number;
+  token?: string;
+  workspaceName?: string;
+  invitedByName?: string;
+  invitedEmail?: string;
   memberCount?: number;
   role: string;
   status: "pending" | "accepted" | "declined" | "expired";

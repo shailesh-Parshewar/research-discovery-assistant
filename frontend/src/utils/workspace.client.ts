@@ -81,3 +81,52 @@ export async function stageCitationInWorkspace(
     return { ok: false, error: "Network error while adding citation." };
   }
 }
+
+/**
+ * Accepts or declines a pending workspace invitation via
+ * `POST /api/workspaces/invitations/:token/accept` or `/decline`.
+ */
+export async function respondToWorkspaceInvite(
+  token: string,
+  action: "accept" | "decline"
+): Promise<{
+  ok: boolean;
+  workspaceId?: number;
+  role?: string;
+  status?: "accepted" | "declined";
+  error?: string;
+}> {
+  try {
+    const res = await fetch(
+      `/api/workspaces/invitations/${encodeURIComponent(token)}/${action}`,
+      {
+        method: "POST",
+        credentials: "include",
+      }
+    );
+    const payload = (await res.json().catch(() => null)) as {
+      data?: {
+        workspaceId?: number;
+        role?: string;
+        status?: "accepted" | "declined";
+      };
+      error?: string;
+    } | null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: payload?.error || `Failed to ${action} invitation.`,
+      };
+    }
+
+    return {
+      ok: true,
+      workspaceId: payload?.data?.workspaceId,
+      role: payload?.data?.role,
+      status: payload?.data?.status,
+    };
+  } catch {
+    return { ok: false, error: `Network error while ${action}ing invitation.` };
+  }
+}
