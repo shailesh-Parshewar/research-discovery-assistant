@@ -53,6 +53,7 @@ export interface NormalizedPaper {
   pdfUrl: string | null;
   citationCount: number | null;
   openAccess: boolean;
+  relevanceScore?: number | undefined;
 }
 
 export interface DatabaseSearchResult {

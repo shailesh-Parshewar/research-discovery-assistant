@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const pgMocks = vi.hoisted(() => ({
+  query: vi.fn(),
+}));
+
+const embedMocks = vi.hoisted(() => ({
+  embedBatch: vi.fn(),
+}));
+
+vi.mock("pg", () => ({
+  Pool: class MockPool {
+    query = pgMocks.query;
+  },
+}));
+
+vi.mock("../../src/services/embeddings", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../src/services/embeddings")>();
+  return {
+    ...actual,
+    embedBatch: embedMocks.embedBatch,
+  };
+});
+
+import {
+  indexPapersInDb,
+  searchIndexedPapers,
+} from "../../src/services/paperIndex";
+
+describe("paperIndex", () => {
+  const originalDbUrl = process.env["DATABASE_URL"];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env["DATABASE_URL"] = "postgresql://user:pass@localhost:5432/test";
+  });
+
+  afterEach(() => {
+    process.env["DATABASE_URL"] = originalDbUrl;
+  });
+
+  it("searchIndexedPapers queries pgvector + contentFts and maps relevanceScore", async () => {
+    pgMocks.query.mockResolvedValue({
+      rows: [
+        {
+          id: 1,
+          doi: "10.1000/rag",
+          title: "RAG Survey",
+          abstract: "Survey of RAG",
+          authors: ["Alice"],
+          publicationYear: 2024,
+          venue: "arXiv",
+          pdfUrl: "https://arxiv.org/pdf/2312.10997",
+          score: 0.88,
+        },
+        {
+          id: 2,
+          doi: null,
+          title: "Irrelevant",
+          abstract: null,
+          authors: [],
+          publicationYear: 2015,
+          venue: null,
+          pdfUrl: null,
+          score: 0.12,
+        },
+      ],
+    });
+
+    const results = await searchIndexedPapers({
+      query: "rag",
+      embedding: [0.1, 0.2],
+      searchMode: "semantic",
+      limit: 10,
+      openAccessOnly: true,
+      fromYear: 2020,
+    });
+
+    expect(results).toHaveLength(1);
+    expect(results[0]?.title).toBe("RAG Survey");
+    expect(results[0]?.relevanceScore).toBe(88);
+    expect(pgMocks.query).toHaveBeenCalledTimes(1);
+  });
+
+  it("indexPapersInDb computes embeddings and upserts into Paper", async () => {
+    embedMocks.embedBatch.mockResolvedValue([[0.25, 0.75]]);
+    pgMocks.query.mockResolvedValue({ rowCount: 1 });
+
+    const count = await indexPapersInDb([
+      {
+        source: "arxiv",
+        externalId: "2312.10997",
+        doi: "10.48550/arXiv.2312.10997",
+        title: "RAG Survey",
+        abstract: "Overview of RAG.",
+        authors: ["Yunfan Gao"],
+        publicationYear: 2024,
+        venue: "arXiv",
+        url: "https://arxiv.org/abs/2312.10997",
+        pdfUrl: "https://arxiv.org/pdf/2312.10997",
+        citationCount: 100,
+        openAccess: true,
+      },
+    ]);
+
+    expect(count).toBe(1);
+    expect(embedMocks.embedBatch).toHaveBeenCalledTimes(1);
+    expect(pgMocks.query).toHaveBeenCalledTimes(1);
+  });
+});
