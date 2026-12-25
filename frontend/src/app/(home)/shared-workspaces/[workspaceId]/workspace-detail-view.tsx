@@ -940,11 +940,14 @@ export function WorkspaceDetailView({
                               </Badge>
                             ) : (
                               <HStack gap={1.5}>
-                                <NativeSelect.Root size="xs" w="110px">
+                                <NativeSelect.Root
+                                  size="xs"
+                                  w="110px"
+                                  disabled={updatingMemberId === member.id}
+                                >
                                   <NativeSelect.Field
                                     aria-label={`Role for ${member.username}`}
                                     value={member.role.toLowerCase()}
-                                    disabled={updatingMemberId === member.id}
                                     onChange={(e) =>
                                       void handleMemberRoleChange(
                                         member.id,

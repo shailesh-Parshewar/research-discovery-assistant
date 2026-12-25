@@ -221,13 +221,14 @@ describe("inviteMembersToWorkspace", () => {
       ok: true,
       invited: ["alice@uni.edu"],
       skipped: [],
+      role: "viewer",
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/workspaces/5/invite",
       expect.objectContaining({
         method: "POST",
         credentials: "include",
-        body: JSON.stringify({ inviteEmails: ["alice@uni.edu"] }),
+        body: JSON.stringify({ inviteEmails: ["alice@uni.edu"], role: "viewer" }),
       })
     );
   });
