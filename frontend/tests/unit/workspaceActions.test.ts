@@ -14,7 +14,10 @@ import {
   getUserWorkspaces,
   getWorkspaceInvitations,
 } from "@/utils/workspace.actions";
-import { respondToWorkspaceInvite } from "@/utils/workspace.client";
+import {
+  inviteMembersToWorkspace,
+  respondToWorkspaceInvite,
+} from "@/utils/workspace.client";
 
 describe("workspace.actions", () => {
   beforeEach(() => {
@@ -193,5 +196,39 @@ describe("respondToWorkspaceInvite", () => {
       ok: false,
       error: "Invitation expired",
     });
+  });
+});
+
+describe("inviteMembersToWorkspace", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("posts inviteEmails to /api/workspaces/:id/invite", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: "ok",
+          data: { invited: ["alice@uni.edu"], skipped: [] },
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await inviteMembersToWorkspace(5, ["alice@uni.edu"]);
+    expect(res).toEqual({
+      ok: true,
+      invited: ["alice@uni.edu"],
+      skipped: [],
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/workspaces/5/invite",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify({ inviteEmails: ["alice@uni.edu"] }),
+      })
+    );
   });
 });
