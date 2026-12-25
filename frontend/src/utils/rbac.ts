@@ -66,3 +66,57 @@ export function hasPermission(
   const requiredList = Array.isArray(required) ? required : [required];
   return requiredList.every((perm) => granted.includes(perm));
 }
+
+export class PermissionDeniedError extends Error {
+  readonly role: string | null | undefined;
+  readonly required: readonly Permission[];
+
+  constructor(
+    role: string | null | undefined,
+    required: Permission | readonly Permission[]
+  ) {
+    const requiredList = Array.isArray(required) ? required : [required];
+    super(
+      `Permission denied: role "${role ?? "none"}" lacks [${requiredList.join(", ")}]`
+    );
+    this.name = "PermissionDeniedError";
+    this.role = role;
+    this.required = requiredList;
+  }
+}
+
+export type WithPermissionOptions = {
+  onDenied?: (error: PermissionDeniedError) => void;
+};
+
+/**
+ * Wraps an async API call so it checks the user's role permissions before
+ * executing. Throws `PermissionDeniedError` (and skips `fn`) when unauthorized.
+ */
+export function withPermission<TArgs extends unknown[], TResult>(
+  role: string | null | undefined,
+  required: Permission | readonly Permission[],
+  fn: (...args: TArgs) => Promise<TResult>,
+  options?: WithPermissionOptions
+): (...args: TArgs) => Promise<TResult> {
+  return async (...args: TArgs): Promise<TResult> => {
+    if (!hasPermission(role, required)) {
+      const error = new PermissionDeniedError(role, required);
+      options?.onDenied?.(error);
+      throw error;
+    }
+    return await fn(...args);
+  };
+}
+
+/**
+ * One-shot helper that checks permissions before running an API call.
+ */
+export async function runWithPermission<TResult>(
+  role: string | null | undefined,
+  required: Permission | readonly Permission[],
+  fn: () => Promise<TResult>,
+  options?: WithPermissionOptions
+): Promise<TResult> {
+  return await withPermission(role, required, fn, options)();
+}
