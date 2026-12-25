@@ -269,11 +269,13 @@ export const NavButton = ({
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   search: "Search & Discovery",
+  "search-history": "Search History",
   paper: "Paper Details",
   "paper-comparison": "Paper Comparison",
   "my-collections": "My Collections",
   "shared-workspaces": "Shared Workspaces",
   "create-workspace": "Create Workspace",
+  help: "Help & Resources",
   profile: "Profile",
 };
 
