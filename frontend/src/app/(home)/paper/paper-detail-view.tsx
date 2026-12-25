@@ -340,6 +340,7 @@ export function PaperDetailView({
         {/* Main Paper Header Card */}
         <Box
           layerStyle="surface"
+          bg="bg.panel"
           p={{ base: 5, md: 7 }}
           borderWidth="1px"
           borderStyle="solid"
@@ -523,6 +524,7 @@ export function PaperDetailView({
 
             <Box
               layerStyle="surface"
+              bg="bg.panel"
               p={6}
               borderWidth="1px"
               borderStyle="solid"
@@ -547,6 +549,7 @@ export function PaperDetailView({
 
             <Box
               layerStyle="surface"
+              bg="bg.panel"
               p={6}
               borderWidth="1px"
               borderStyle="solid"
@@ -588,6 +591,7 @@ export function PaperDetailView({
           {/* Metadata Sidebar */}
           <Box
             layerStyle="surface"
+            bg="bg.panel"
             p={5}
             borderWidth="1px"
             borderStyle="solid"
