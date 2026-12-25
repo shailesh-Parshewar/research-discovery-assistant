@@ -15,6 +15,7 @@ import {
   Flex,
   Heading,
   HStack,
+  IconButton,
   SimpleGrid,
   Stack,
   Text,
@@ -22,7 +23,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LuCirclePlus, LuUsers } from "react-icons/lu";
+import { LuCirclePlus, LuSlidersHorizontal, LuUsers } from "react-icons/lu";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -258,8 +259,18 @@ export function SharedWorkspacesList({
   const [invitations, setInvitations] =
     useState<WorkspaceInvitationItem[]>(initialInvitations);
   const [respondingId, setRespondingId] = useState<number | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<"all" | "owner" | "shared">(
+    "all"
+  );
 
   const pendingCount = invitations.filter((i) => i.status === "pending").length;
+  const filteredWorkspaces = workspaces.filter((ws) => {
+    const r = ws.role.toLowerCase();
+    if (roleFilter === "owner") return r === "owner";
+    if (roleFilter === "shared") return r !== "owner";
+    return true;
+  });
 
   const handleInvitationResponse = async (
     invitation: WorkspaceInvitationItem,
@@ -312,7 +323,96 @@ export function SharedWorkspacesList({
   };
 
   return (
-    <Stack gap={10}>
+    <Stack gap={8}>
+      <Flex
+        justify="space-between"
+        align={{ base: "start", sm: "start" }}
+        direction={{ base: "column", sm: "row" }}
+        gap={4}
+      >
+        <Stack gap={1.5}>
+          <Text
+            fontSize="xs"
+            fontWeight="semibold"
+            letterSpacing="wider"
+            textTransform="uppercase"
+            color="fg.muted"
+          >
+            GREAT RESEARCH IS A SHARED JOURNEY.
+          </Text>
+          <Heading
+            size="3xl"
+            fontWeight="bold"
+            color="fg.default"
+            display="flex"
+            alignItems="baseline"
+          >
+            Shared Workspaces
+            <Box as="span" color="accent" ml={0.5}>
+              .
+            </Box>
+          </Heading>
+          <Text fontSize="sm" color="fg.muted" maxW="xl">
+            Manage the academic research spaces you own, contribute to, and
+            visit most recently.
+          </Text>
+        </Stack>
+
+        <HStack gap={2} flexShrink={0}>
+          <Link href="/create-workspace">
+            <Button variant="solid" size="md">
+              <LuCirclePlus />
+              Create Workspace
+            </Button>
+          </Link>
+          <IconButton
+            aria-label="Filter workspaces"
+            aria-pressed={showFilters}
+            variant={showFilters ? "solid" : "outline"}
+            size="md"
+            onClick={() => setShowFilters((prev) => !prev)}
+          >
+            <LuSlidersHorizontal size={16} />
+          </IconButton>
+        </HStack>
+      </Flex>
+
+      {showFilters ? (
+        <Flex
+          layerStyle="surface"
+          p={3.5}
+          align="center"
+          justify="space-between"
+          flexWrap="wrap"
+          gap={3}
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border"
+        >
+          <Text fontSize="xs" fontWeight="semibold" color="fg.muted">
+            Filter workspaces by role:
+          </Text>
+          <HStack gap={2}>
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "owner", label: "Owned by me" },
+                { id: "shared", label: "Shared with me" },
+              ] as const
+            ).map((opt) => (
+              <Button
+                key={opt.id}
+                size="xs"
+                variant={roleFilter === opt.id ? "solid" : "outline"}
+                onClick={() => setRoleFilter(opt.id)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </HStack>
+        </Flex>
+      ) : null}
+
       {/* My Workspaces */}
       <Box id="my-workspaces-heading">
         <Flex align="center" gap={2.5} mb={1}>
@@ -329,14 +429,14 @@ export function SharedWorkspacesList({
             py={0.5}
             fontSize="xs"
           >
-            {workspaces.length}
+            {filteredWorkspaces.length}
           </Badge>
         </Flex>
         <Text fontSize="sm" color="fg.muted" mb={5}>
           All workspaces you own or have joined.
         </Text>
 
-        {workspaces.length === 0 ? (
+        {filteredWorkspaces.length === 0 ? (
           <Flex
             layerStyle="surface"
             p={8}
@@ -374,7 +474,7 @@ export function SharedWorkspacesList({
           </Flex>
         ) : (
           <SimpleGrid columns={{ base: 1, lg: 2 }} gap={5}>
-            {workspaces.map(({ role, workSpace }) => (
+            {filteredWorkspaces.map(({ role, workSpace }) => (
               <WorkspaceHubCard
                 key={workSpace.id}
                 id={workSpace.id}

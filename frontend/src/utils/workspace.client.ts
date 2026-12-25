@@ -130,3 +130,45 @@ export async function respondToWorkspaceInvite(
     return { ok: false, error: `Network error while ${action}ing invitation.` };
   }
 }
+
+/**
+ * Invites one or more email addresses to an existing workspace via
+ * `POST /api/workspaces/:id/invite`.
+ */
+export async function inviteMembersToWorkspace(
+  workspaceId: number,
+  inviteEmails: string[]
+): Promise<{
+  ok: boolean;
+  invited?: string[];
+  skipped?: string[];
+  error?: string;
+}> {
+  try {
+    const res = await fetch(`/api/workspaces/${workspaceId}/invite`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ inviteEmails }),
+    });
+    const payload = (await res.json().catch(() => null)) as {
+      data?: { invited?: string[]; skipped?: string[] };
+      error?: string;
+    } | null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: payload?.error || "Failed to send workspace invitations.",
+      };
+    }
+
+    return {
+      ok: true,
+      invited: payload?.data?.invited ?? [],
+      skipped: payload?.data?.skipped ?? [],
+    };
+  } catch {
+    return { ok: false, error: "Network error while sending invitations." };
+  }
+}

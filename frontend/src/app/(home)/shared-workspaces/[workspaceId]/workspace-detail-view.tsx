@@ -5,6 +5,7 @@ import { toaster } from "@/components/ui/toaster";
 import { PermissionDeniedError, withPermission } from "@/utils/rbac";
 import type { WorkspaceDetail } from "@/utils/workspace.actions";
 import {
+  inviteMembersToWorkspace,
   stageCitationInWorkspace,
   type StagedCitationItem,
 } from "@/utils/workspace.client";
@@ -64,9 +65,76 @@ export function WorkspaceDetailView({
   const [citationUrl, setCitationUrl] = useState("");
   const [citationNote, setCitationNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [showInviteForm, setShowInviteForm] = useState(false);
+  const [inviteEmailsInput, setInviteEmailsInput] = useState("");
+  const [isInviting, setIsInviting] = useState(false);
 
   const papers = workspace.papers ?? [];
   const members = workspace.members ?? [];
+
+  const handleInviteMembers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const emails = inviteEmailsInput
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (emails.length === 0) return;
+
+    setIsInviting(true);
+    try {
+      const guardedInvite = withPermission(
+        workspace.role,
+        "members:manage",
+        () => inviteMembersToWorkspace(workspace.id, emails),
+        {
+          onDenied: (err) => {
+            toaster.create({
+              type: "error",
+              title: "Permission denied",
+              description: err.message,
+            });
+          },
+        }
+      );
+
+      const res = await guardedInvite();
+      if (!res.ok) {
+        toaster.create({
+          type: "error",
+          title: "Could not send invitations",
+          description: res.error ?? "Please check the email addresses.",
+        });
+        return;
+      }
+
+      const invitedCount = res.invited?.length ?? 0;
+      const skippedCount = res.skipped?.length ?? 0;
+      setInviteEmailsInput("");
+      setShowInviteForm(false);
+      router.refresh();
+      toaster.create({
+        type: invitedCount > 0 ? "success" : "info",
+        title:
+          invitedCount > 0
+            ? `Invited ${invitedCount} member${invitedCount === 1 ? "" : "s"}`
+            : "No new invitations sent",
+        description:
+          skippedCount > 0
+            ? `${skippedCount} already invited or already a member.`
+            : undefined,
+      });
+    } catch (err) {
+      if (!(err instanceof PermissionDeniedError)) {
+        toaster.create({
+          type: "error",
+          title: "Failed to send invitations",
+          description: "Unexpected error while inviting members.",
+        });
+      }
+    } finally {
+      setIsInviting(false);
+    }
+  };
 
   const handleAddCitation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -302,12 +370,51 @@ export function WorkspaceDetailView({
           </Box>
 
           <Can role={workspace.role} perform="members:manage">
-            <Link href="/create-workspace">
-              <Button size="sm" variant="outline" w="full">
-                <LuUsers size={15} />
-                Manage Members
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              w="full"
+              onClick={() => setShowInviteForm((prev) => !prev)}
+            >
+              <LuUsers size={15} />
+              {showInviteForm ? "Close Invite Form" : "Manage Members"}
+            </Button>
+
+            {showInviteForm ? (
+              <Box
+                mt={3}
+                p={3}
+                borderRadius="control"
+                bg="bg.canvas"
+                borderWidth="1px"
+                borderColor="border"
+              >
+                <form onSubmit={(e) => void handleInviteMembers(e)}>
+                  <Stack gap={2.5}>
+                    <Field.Root>
+                      <Field.Label fontSize="xs" fontWeight="semibold">
+                        Invite by Email
+                      </Field.Label>
+                      <Input
+                        size="sm"
+                        required
+                        value={inviteEmailsInput}
+                        onChange={(e) => setInviteEmailsInput(e.target.value)}
+                        placeholder="alice@uni.edu, bob@lab.org"
+                      />
+                    </Field.Root>
+                    <Button
+                      type="submit"
+                      size="xs"
+                      variant="solid"
+                      loading={isInviting}
+                    >
+                      Send Invitations
+                    </Button>
+                  </Stack>
+                </form>
+              </Box>
+            ) : null}
           </Can>
         </Box>
       </SimpleGrid>
