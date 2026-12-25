@@ -21,6 +21,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
@@ -58,6 +59,7 @@ export function SearchDiscoveryView({
 }: {
   workspaces?: UserWorkspaceMembership[];
 }) {
+  const queryClient = useQueryClient();
   const { activeParams, submitSearch, data, error, isLoading, isFetching } =
     usePaperSearch();
 
@@ -241,6 +243,7 @@ export function SearchDiscoveryView({
       return;
     }
 
+    void queryClient.invalidateQueries({ queryKey: ["collections-count"] });
     toaster.create({
       type: "success",
       title: isBookmarked ? "Removed from collections" : "Saved to collections",

@@ -1,4 +1,5 @@
 "use client";
+import { fetchBookmarks } from "@/utils/bookmark.actions";
 import { usePaperSearch } from "@/utils/use-paper-search";
 import {
   Box,
@@ -11,6 +12,7 @@ import {
   Spinner,
   Text,
 } from "@chakra-ui/react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useState } from "react";
@@ -128,6 +130,31 @@ export const SearchPapers = () => {
   );
 };
 
+export function CollectionsCountBadge() {
+  const { data: count } = useQuery({
+    queryKey: ["collections-count"],
+    queryFn: async () => (await fetchBookmarks()).length,
+    staleTime: 60 * 1000,
+  });
+
+  if (typeof count !== "number") return null;
+
+  return (
+    <Box
+      px={2}
+      py={0.5}
+      borderRadius={"control"}
+      bg={"whiteAlpha.150"}
+      color={"slate.300"}
+      fontSize={"xs"}
+      fontWeight={"medium"}
+      lineHeight={"short"}
+    >
+      {count}
+    </Box>
+  );
+}
+
 export const NavButtonGroup = () => {
   const path = usePathname();
   return (
@@ -162,20 +189,7 @@ export const NavButtonGroup = () => {
         href="/my-collections"
         icon={<LuFolder size={18} />}
         active={path.includes("/my-collections")}
-        badge={
-          <Box
-            px={2}
-            py={0.5}
-            borderRadius={"control"}
-            bg={"whiteAlpha.150"}
-            color={"slate.300"}
-            fontSize={"xs"}
-            fontWeight={"medium"}
-            lineHeight={"short"}
-          >
-            3
-          </Box>
-        }
+        badge={<CollectionsCountBadge />}
       />
       <NavButton
         title="Shared Workspaces"

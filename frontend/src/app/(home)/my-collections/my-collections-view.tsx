@@ -24,6 +24,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -58,6 +59,7 @@ export function MyCollectionsView({
 }: {
   workspaces?: UserWorkspaceMembership[];
 }) {
+  const queryClient = useQueryClient();
   const [items, setItems] = useState<BookmarkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -141,6 +143,7 @@ export function MyCollectionsView({
       setVenue("");
       setYear("");
       setShowAddForm(false);
+      void queryClient.invalidateQueries({ queryKey: ["collections-count"] });
       toaster.create({
         type: "success",
         title: "Saved to My Collections",
@@ -167,6 +170,7 @@ export function MyCollectionsView({
       setItems((prev) =>
         prev.filter((existing) => existing.externalId !== item.externalId)
       );
+      void queryClient.invalidateQueries({ queryKey: ["collections-count"] });
       toaster.create({
         type: "success",
         title: "Removed from My Collections",
