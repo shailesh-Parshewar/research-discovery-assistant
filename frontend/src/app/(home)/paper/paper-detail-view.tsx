@@ -437,6 +437,7 @@ export function PaperDetailView({
             {shouldExplainRelevance ? (
               <Box
                 layerStyle="surface"
+                bg="accent.subtle"
                 p={6}
                 borderWidth="1px"
                 borderStyle="solid"
@@ -467,8 +468,10 @@ export function PaperDetailView({
 
                   {relevanceQuery.data ? (
                     <Badge
-                      bg="bg.subtle"
+                      bg="bg.panel"
                       color="fg.muted"
+                      borderWidth="1px"
+                      borderColor="border"
                       borderRadius="control"
                       px={2}
                       py={0.5}
