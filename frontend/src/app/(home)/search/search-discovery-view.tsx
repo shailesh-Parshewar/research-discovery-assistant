@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
@@ -211,7 +212,7 @@ export function SearchDiscoveryView({
         : [...prev, paper.externalId]
     );
 
-    await toggleBookmarkApi(
+    const res = await toggleBookmarkApi(
       {
         externalId: paper.externalId,
         title: paper.title,
@@ -226,9 +227,23 @@ export function SearchDiscoveryView({
       isBookmarked
     );
 
+    if (!res.ok) {
+      setBookmarkedIds((prev) =>
+        isBookmarked
+          ? [...prev, paper.externalId]
+          : prev.filter((id) => id !== paper.externalId)
+      );
+      toaster.create({
+        type: "error",
+        title: "Could not update collection",
+        description: "Please try again.",
+      });
+      return;
+    }
+
     toaster.create({
       type: "success",
-      title: isBookmarked ? "Bookmark removed" : "Paper bookmarked",
+      title: isBookmarked ? "Removed from collections" : "Saved to collections",
       description: paper.title,
     });
   };
@@ -702,20 +717,7 @@ export function SearchDiscoveryView({
 
             {/* Error State */}
             {error ? (
-              <Box
-                layerStyle="surface"
-                p={5}
-                borderWidth="1px"
-                borderColor="danger"
-                bg="colors.danger.50"
-              >
-                <Text fontSize="sm" fontWeight="semibold" color="colors.danger.600">
-                  Search failed
-                </Text>
-                <Text fontSize="xs" color="colors.danger.600" mt={1}>
-                  {error.message}
-                </Text>
-              </Box>
+              <ErrorBanner title="Search failed" message={error.message} />
             ) : null}
 
             {/* Loading Skeletons */}

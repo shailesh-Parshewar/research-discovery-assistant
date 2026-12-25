@@ -1,6 +1,6 @@
 "use client";
 
-import { toaster } from "@/components/ui/toaster";
+import { ErrorBanner } from "@/components/ui/error-banner";
 import type {
   ComparePapersRequest,
   PaperComparisonSource,
@@ -23,7 +23,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   LuArrowUpRight,
   LuCheck,
@@ -221,16 +221,6 @@ export function PaperComparisonView() {
     isFetching,
   } = usePaperComparison(submittedParams);
 
-  useEffect(() => {
-    if (queryError) {
-      toaster.create({
-        type: "error",
-        title: "Comparison failed",
-        description: queryError.message,
-      });
-    }
-  }, [queryError]);
-
   const handleLoadSample = () => {
     setPaperAUrl("https://arxiv.org/pdf/2401.00001");
     setPaperBUrl("https://arxiv.org/pdf/2402.00001");
@@ -306,25 +296,11 @@ export function PaperComparisonView() {
             </Flex>
 
             {displayError ? (
-              <Box
-                px={4}
-                py={3}
-                borderRadius="control"
-                borderWidth="1px"
-                borderColor="danger"
-                bg="colors.danger.50"
-              >
-                <Text fontSize="xs" fontWeight="semibold" color="colors.danger.600">
-                  Unable to complete comparison
-                </Text>
-                <Text fontSize="xs" color="colors.danger.600" mt={0.5}>
-                  {displayError}
-                </Text>
-                <Text fontSize="2xs" color="fg.muted" mt={1}>
-                  Tip: Open-access URLs (arXiv, Europe PMC, or direct PDFs) work
-                  best. If your session expired, sign in again to continue.
-                </Text>
-              </Box>
+              <ErrorBanner
+                title="Unable to complete comparison"
+                message={displayError}
+                hint="Tip: Open-access URLs (arXiv, Europe PMC, or direct PDFs) work best. If your session expired, sign in again to continue."
+              />
             ) : null}
 
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>

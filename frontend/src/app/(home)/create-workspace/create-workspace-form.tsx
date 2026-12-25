@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import {
   Box,
@@ -99,11 +100,6 @@ export function CreateWorkspaceForm() {
           const message =
             data?.error || data?.message || "Failed to create workspace.";
           setSubmitError(message);
-          toaster.create({
-            type: "error",
-            title: "Could not create workspace",
-            description: message,
-          });
           return;
         }
 
@@ -115,13 +111,7 @@ export function CreateWorkspaceForm() {
         router.push("/shared-workspaces");
         router.refresh();
       } catch {
-        const message = "Network error while creating workspace.";
-        setSubmitError(message);
-        toaster.create({
-          type: "error",
-          title: "Network error",
-          description: message,
-        });
+        setSubmitError("Network error while creating workspace.");
       }
     },
   });
@@ -166,18 +156,10 @@ export function CreateWorkspaceForm() {
             >
               <Fieldset.Root gap={5}>
                 {submitError && (
-                  <Box
-                    px={3}
-                    py={2}
-                    borderRadius="control"
-                    border="1px solid"
-                    borderColor="danger"
-                    bg="colors.danger.50"
-                  >
-                    <Text fontSize="xs" color="colors.danger.600">
-                      {submitError}
-                    </Text>
-                  </Box>
+                  <ErrorBanner
+                    title="Could not create workspace"
+                    message={submitError}
+                  />
                 )}
 
                 {/* Workspace Name */}
