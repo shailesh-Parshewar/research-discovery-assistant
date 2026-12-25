@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import {
   searchPapersApi,
   type AggregatedSearchResponse,
@@ -8,6 +9,36 @@ import {
 } from "./search.actions";
 
 const ACTIVE_SEARCH_PARAMS_KEY = ["paper-search-active-params"] as const;
+const SEARCH_STORAGE_KEY = "scholarstream:paper-search-cache";
+
+type PersistedSearchCache = {
+  params: SearchPapersParams;
+  data?: AggregatedSearchResponse;
+};
+
+function readPersistedSearch(): PersistedSearchCache | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SEARCH_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as PersistedSearchCache;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedSearch(cache: PersistedSearchCache | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!cache) {
+      window.sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+      return;
+    }
+    window.sessionStorage.setItem(SEARCH_STORAGE_KEY, JSON.stringify(cache));
+  } catch {
+    // Ignore storage quota or serialization errors
+  }
+}
 
 export function paperSearchResultKey(params: SearchPapersParams | null) {
   return ["paper-search-results", params] as const;
@@ -15,10 +46,29 @@ export function paperSearchResultKey(params: SearchPapersParams | null) {
 
 /**
  * Shared TanStack Query hook that coordinates the active search parameters
- * and cached search results between the top-bar search input and `/search`.
+ * and cached search results between the top-bar search input and `/search`,
+ * persisted in sessionStorage across page refreshes.
  */
 export function usePaperSearch() {
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const existing = queryClient.getQueryData<SearchPapersParams | null>(
+      ACTIVE_SEARCH_PARAMS_KEY
+    );
+    if (existing) return;
+
+    const persisted = readPersistedSearch();
+    if (!persisted?.params?.query) return;
+
+    queryClient.setQueryData(ACTIVE_SEARCH_PARAMS_KEY, persisted.params);
+    if (persisted.data) {
+      queryClient.setQueryData(
+        paperSearchResultKey(persisted.params),
+        persisted.data
+      );
+    }
+  }, [queryClient]);
 
   const { data: activeParams = null } = useQuery<SearchPapersParams | null>({
     queryKey: ACTIVE_SEARCH_PARAMS_KEY,
@@ -33,7 +83,11 @@ export function usePaperSearch() {
 
   const resultsQuery = useQuery<AggregatedSearchResponse, Error>({
     queryKey: paperSearchResultKey(activeParams),
-    queryFn: () => searchPapersApi(activeParams!),
+    queryFn: async () => {
+      const result = await searchPapersApi(activeParams!);
+      writePersistedSearch({ params: activeParams!, data: result });
+      return result;
+    },
     enabled: Boolean(activeParams?.query?.trim()),
     staleTime: 5 * 60 * 1000,
   });
@@ -46,10 +100,15 @@ export function usePaperSearch() {
       query: trimmed,
     };
     queryClient.setQueryData(ACTIVE_SEARCH_PARAMS_KEY, normalized);
+    const cached = queryClient.getQueryData<AggregatedSearchResponse>(
+      paperSearchResultKey(normalized)
+    );
+    writePersistedSearch({ params: normalized, ...(cached ? { data: cached } : {}) });
   };
 
   const clearSearch = () => {
     queryClient.setQueryData(ACTIVE_SEARCH_PARAMS_KEY, null);
+    writePersistedSearch(null);
   };
 
   return {
