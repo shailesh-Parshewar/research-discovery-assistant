@@ -3,6 +3,7 @@
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
+import { saveActivePaperForView } from "@/utils/paper-view";
 import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
 import { usePaperSearch } from "@/utils/use-paper-search";
 import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
@@ -22,6 +23,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
@@ -940,13 +942,21 @@ export function SearchDiscoveryView({
                       </Flex>
 
                       <Heading size="md" color="fg.default" lineHeight="snug">
-                        {targetUrl ? (
-                          <a href={targetUrl} target="_blank" rel="noreferrer">
+                        <Link
+                          href={
+                            paper.doi
+                              ? `/paper?doi=${encodeURIComponent(paper.doi)}`
+                              : "/paper"
+                          }
+                          onClick={() => saveActivePaperForView(paper)}
+                        >
+                          <Box
+                            as="span"
+                            _hover={{ color: "accent", textDecoration: "underline" }}
+                          >
                             {paper.title}
-                          </a>
-                        ) : (
-                          paper.title
-                        )}
+                          </Box>
+                        </Link>
                       </Heading>
 
                       {paper.authors.length > 0 ? (

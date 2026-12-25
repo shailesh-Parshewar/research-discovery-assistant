@@ -8,6 +8,7 @@ import {
   toggleBookmarkApi,
   type BookmarkItem,
 } from "@/utils/bookmark.actions";
+import { saveActivePaperForView } from "@/utils/paper-view";
 import type { NormalizedPaper } from "@/utils/search.actions";
 import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
 import {
@@ -463,7 +464,19 @@ export function MyCollectionsView({
                         fontWeight="semibold"
                         color="fg.default"
                       >
-                        {item.title}
+                        <Link
+                          href={item.id ? `/paper?id=${item.id}` : "/paper"}
+                          onClick={() =>
+                            saveActivePaperForView(toNormalizedPaper(item))
+                          }
+                        >
+                          <Box
+                            as="span"
+                            _hover={{ color: "accent", textDecoration: "underline" }}
+                          >
+                            {item.title}
+                          </Box>
+                        </Link>
                       </Text>
 
                       {item.authors && item.authors.length > 0 ? (

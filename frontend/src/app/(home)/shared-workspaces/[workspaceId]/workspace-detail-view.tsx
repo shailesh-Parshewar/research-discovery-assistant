@@ -58,6 +58,7 @@ function formatDate(iso: string): string {
 
 type MergedWorkspaceResource = {
   key: string;
+  paperId?: number;
   title: string;
   subtitle?: string | null;
   meta?: string | null;
@@ -86,6 +87,7 @@ function mergeWorkspaceResources(
     ].filter(Boolean);
     byKey.set(key, {
       key: `paper-${paper.paperId}`,
+      paperId: paper.paperId,
       title: paper.title,
       subtitle: paper.notes ?? null,
       meta: metaParts.length > 0 ? metaParts.join(" · ") : null,
@@ -639,7 +641,21 @@ export function WorkspaceDetailView({
                         fontWeight="semibold"
                         color="fg.default"
                       >
-                        {item.title}
+                        {item.paperId ? (
+                          <Link href={`/paper?id=${item.paperId}`}>
+                            <Box
+                              as="span"
+                              _hover={{
+                                color: "accent",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              {item.title}
+                            </Box>
+                          </Link>
+                        ) : (
+                          item.title
+                        )}
                       </Text>
                       {item.meta ? (
                         <Text fontSize="2xs" color="fg.subtle" mt={0.5}>
