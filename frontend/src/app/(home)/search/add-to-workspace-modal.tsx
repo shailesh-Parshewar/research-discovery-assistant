@@ -134,6 +134,7 @@ export function AddToWorkspaceModal({
     >
       <Box
         layerStyle="surface"
+        bg="bg.panel"
         w="full"
         maxW="lg"
         p={6}

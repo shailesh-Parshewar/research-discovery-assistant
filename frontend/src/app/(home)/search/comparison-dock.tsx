@@ -59,6 +59,7 @@ export function ComparisonDock({
       bottom={4}
       zIndex={40}
       layerStyle="surface"
+      bg="bg.panel"
       p={4}
       borderWidth="1px"
       borderStyle="solid"
