@@ -15,7 +15,6 @@ import {
   Heading,
   HStack,
   Input,
-  InputGroup,
   NativeSelect,
   Skeleton,
   Stack,
@@ -69,7 +68,6 @@ export function SearchDiscoveryView({
   const [modalPaper, setModalPaper] = useState<NormalizedPaper | null>(null);
   const [fromYear, setFromYear] = useState<string>("");
   const [toYear, setToYear] = useState<string>("");
-  const [authorFilter, setAuthorFilter] = useState("");
   const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
     []
   );
@@ -100,24 +98,10 @@ export function SearchDiscoveryView({
     }));
   }, [data]);
 
-  const topAuthors = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const paper of data?.papers ?? []) {
-      for (const author of paper.authors.slice(0, 3)) {
-        const trimmed = author.trim();
-        if (trimmed) counts.set(trimmed, (counts.get(trimmed) ?? 0) + 1);
-      }
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
-  }, [data]);
-
   const filteredPapers = useMemo(() => {
     const raw = data?.papers ?? [];
     const minYear = fromYear ? Number(fromYear) : null;
     const maxYear = toYear ? Number(toYear) : null;
-    const authorQuery = authorFilter.trim().toLowerCase();
 
     const filtered = raw.filter((paper) => {
       if (openAccessOnly && !paper.openAccess) return false;
@@ -146,12 +130,6 @@ export function SearchDiscoveryView({
       ) {
         return false;
       }
-      if (
-        authorQuery &&
-        !paper.authors.some((a) => a.toLowerCase().includes(authorQuery))
-      ) {
-        return false;
-      }
       return true;
     });
 
@@ -173,7 +151,6 @@ export function SearchDiscoveryView({
     bookmarkedIds,
     fromYear,
     toYear,
-    authorFilter,
     selectedSources,
     sortBy,
   ]);
@@ -202,7 +179,6 @@ export function SearchDiscoveryView({
     setBookmarkedOnly(false);
     setFromYear("");
     setToYear("");
-    setAuthorFilter("");
     setSelectedSources([]);
     setSortBy("relevant");
   };
@@ -349,8 +325,6 @@ export function SearchDiscoveryView({
             borderColor="border"
             position={{ base: "static", lg: "sticky" }}
             top={{ lg: "max(16px, calc(50vh - 220px))" }}
-            maxH={{ lg: "calc(100dvh - 100px)" }}
-            overflowY={{ lg: "auto" }}
           >
             <Stack gap={5}>
               <Flex
@@ -381,24 +355,54 @@ export function SearchDiscoveryView({
                 >
                   Search mode
                 </Text>
-                <HStack gap={1.5}>
-                  <Button
-                    size="xs"
-                    flex={1}
-                    variant={searchMode === "semantic" ? "solid" : "outline"}
-                    onClick={() => setSearchMode("semantic")}
-                  >
-                    <LuSparkles size={12} /> Semantic
-                  </Button>
-                  <Button
-                    size="xs"
-                    flex={1}
-                    variant={searchMode === "keyword" ? "solid" : "outline"}
-                    onClick={() => setSearchMode("keyword")}
-                  >
-                    Keyword
-                  </Button>
-                </HStack>
+                <Flex
+                  bg="bg.subtle"
+                  p={1}
+                  borderRadius="control"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  gap={1}
+                >
+                  {(["semantic", "keyword"] as const).map((mode) => {
+                    const isSelected = searchMode === mode;
+                    return (
+                      <Box asChild key={mode} flex={1}>
+                        <button
+                          type="button"
+                          onClick={() => setSearchMode(mode)}
+                          aria-pressed={isSelected}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px",
+                            padding: "6px 10px",
+                            borderRadius: "5px",
+                            fontSize: "12px",
+                            fontWeight: isSelected ? 600 : 500,
+                            cursor: "pointer",
+                            border: "none",
+                            transition: "all 150ms ease",
+                            backgroundColor: isSelected
+                              ? "var(--chakra-colors-bg-panel)"
+                              : "transparent",
+                            color: isSelected
+                              ? "var(--chakra-colors-fg-default)"
+                              : "var(--chakra-colors-fg-muted)",
+                            boxShadow: isSelected
+                              ? "0 1px 3px rgba(26, 45, 65, 0.08)"
+                              : "none",
+                          }}
+                        >
+                          {mode === "semantic" ? (
+                            <LuSparkles size={12} />
+                          ) : null}
+                          {mode === "semantic" ? "Semantic" : "Keyword"}
+                        </button>
+                      </Box>
+                    );
+                  })}
+                </Flex>
                 <Text fontSize="2xs" color="fg.subtle" mt={1.5}>
                   {searchMode === "semantic"
                     ? "Find ideas, not just exact words."
@@ -494,61 +498,6 @@ export function SearchDiscoveryView({
                   aria-label="Earliest publication year"
                   style={{ width: "100%" }}
                 />
-              </Box>
-
-              {/* Author Filter */}
-              <Box>
-                <Text
-                  fontSize="xs"
-                  fontWeight="semibold"
-                  color="fg.default"
-                  mb={2}
-                >
-                  Authors
-                </Text>
-                <InputGroup startElement={<LuSearch size={14} />}>
-                  <Input
-                    size="sm"
-                    placeholder="Filter by author name"
-                    value={authorFilter}
-                    onChange={(e) => setAuthorFilter(e.target.value)}
-                  />
-                </InputGroup>
-                {topAuthors.length > 0 ? (
-                  <Stack gap={1.5} mt={2.5}>
-                    {topAuthors.map(([name, count]) => (
-                      <Flex
-                        key={name}
-                        as="label"
-                        justify="space-between"
-                        align="center"
-                        cursor="pointer"
-                      >
-                        <HStack gap={2}>
-                          <input
-                            type="checkbox"
-                            checked={
-                              authorFilter.toLowerCase() === name.toLowerCase()
-                            }
-                            onChange={() =>
-                              setAuthorFilter(
-                                authorFilter.toLowerCase() === name.toLowerCase()
-                                  ? ""
-                                  : name
-                              )
-                            }
-                          />
-                          <Text fontSize="xs" color="fg.muted" lineClamp={1}>
-                            {name}
-                          </Text>
-                        </HStack>
-                        <Text fontSize="xs" color="fg.subtle">
-                          {count}
-                        </Text>
-                      </Flex>
-                    ))}
-                  </Stack>
-                ) : null}
               </Box>
 
               {/* Sources */}
