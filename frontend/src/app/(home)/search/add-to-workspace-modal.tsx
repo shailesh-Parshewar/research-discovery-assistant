@@ -21,6 +21,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LuCheck, LuFolderPlus, LuLock, LuX } from "react-icons/lu";
 
@@ -33,6 +34,7 @@ export function AddToWorkspaceModal({
   workspaces: UserWorkspaceMembership[];
   onClose: () => void;
 }) {
+  const router = useRouter();
   const [note, setNote] = useState("");
   const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [addedWorkspaceIds, setAddedWorkspaceIds] = useState<number[]>([]);
@@ -103,6 +105,7 @@ export function AddToWorkspaceModal({
       }
 
       setAddedWorkspaceIds((prev) => [...prev, wsId]);
+      router.refresh();
       toaster.create({
         type: "success",
         title: "Added as available citation",

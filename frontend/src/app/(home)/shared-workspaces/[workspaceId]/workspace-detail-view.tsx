@@ -22,6 +22,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   LuArrowRight,
@@ -54,6 +55,7 @@ export function WorkspaceDetailView({
 }: {
   workspace: WorkspaceDetail;
 }) {
+  const router = useRouter();
   const [citations, setCitations] = useState<StagedCitationItem[]>(
     workspace.citations ?? []
   );
@@ -118,6 +120,7 @@ export function WorkspaceDetailView({
       setCitationUrl("");
       setCitationNote("");
       setShowAddForm(false);
+      router.refresh();
       toaster.create({
         type: "success",
         title: "Citation added",
