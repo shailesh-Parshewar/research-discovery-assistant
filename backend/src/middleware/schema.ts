@@ -49,6 +49,7 @@ export const searchPapersSchema = z
     openAccessOnly: z.boolean().optional(),
     fromYear: z.number().int().min(1000).max(3000).optional(),
     toYear: z.number().int().min(1000).max(3000).optional(),
+    searchMode: z.enum(["semantic", "keyword"]).optional(),
   })
   .refine(
     (data) =>

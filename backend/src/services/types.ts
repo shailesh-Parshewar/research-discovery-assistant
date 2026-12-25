@@ -71,6 +71,7 @@ export interface AggregatedSearchResponse {
     discipline: string;
   } | undefined;
   totalUnique: number;
+  cachedCount?: number | undefined;
   papers: NormalizedPaper[];
   sources: Array<{
     database: ResearchDatabaseId;
