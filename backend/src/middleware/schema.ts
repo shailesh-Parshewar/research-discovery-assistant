@@ -74,6 +74,31 @@ export const comparePapersSchema = z.object({
   focus: z.string().trim().max(500).optional(),
 });
 
+export const addWorkspacePaperSchema = z.object({
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+  doi: z.string().trim().max(255).nullable().optional(),
+  authors: z.array(z.string().trim()).optional().default([]),
+  publicationYear: z.number().int().min(1000).max(3000).nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  abstract: z.string().trim().nullable().optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const stageCitationSchema = z.object({
+  title: z.string().trim().min(1, "Citation title is required").max(500),
+  quotedText: z
+    .string()
+    .trim()
+    .min(1, "Citation text or reference note is required")
+    .max(5000),
+  paperUrl: z.string().trim().url().nullable().optional(),
+  paperId: z.number().int().positive().optional(),
+});
+
+export type AddWorkspacePaperInput = z.infer<typeof addWorkspacePaperSchema>;
+export type StageCitationInput = z.infer<typeof stageCitationSchema>;
 export type ComparePapersInput = z.infer<typeof comparePapersSchema>;
 export type SearchPapersInput = z.infer<typeof searchPapersSchema>;
 export type createWorkspaceSchemaType = z.infer<typeof createWorkspaceSchema> 
