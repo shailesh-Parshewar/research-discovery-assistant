@@ -224,7 +224,7 @@ export const NavButton = ({
   badge?: ReactNode;
 }) => {
   return (
-    <Link href={href} prefetch={false}>
+    <Link href={href}>
       <Box
         position={"relative"}
         px={4}
@@ -269,6 +269,7 @@ export const NavButton = ({
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   search: "Search & Discovery",
+  paper: "Paper Details",
   "paper-comparison": "Paper Comparison",
   "my-collections": "My Collections",
   "shared-workspaces": "Shared Workspaces",
