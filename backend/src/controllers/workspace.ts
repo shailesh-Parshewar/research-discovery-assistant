@@ -4,12 +4,14 @@ import type {
   createWorkspaceSchema,
   inviteMembersSchema,
   stageCitationSchema,
+  updateMemberRoleSchema,
 } from "../middleware/schema";
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { db } from "../prisma/db";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
 import {
   addPaperToWorkspaceDb,
+  createNotification,
   getPendingInvitesForEmail,
   getWorkspaceDetailForUser,
   getWorkspaceInviteByToken,
@@ -19,6 +21,7 @@ import {
   stageCitationInWorkspaceDb,
   Workspace,
   WorkspaceInvite,
+  WorkspaceMember,
 } from "./db.utils";
 
 
@@ -149,6 +152,28 @@ export const addWorkspacePaper: AuthenticatedValidatedRequestHandler<
     }
 
     const paper = await addPaperToWorkspaceDb(workspaceId, user.userId, req.body);
+
+    try {
+      const [workspace, members] = await Promise.all([
+        Workspace.whereUnique({ id: workspaceId }).first(),
+        WorkspaceMember.where({ workSpaceId: workspaceId }).all(),
+      ]);
+      const wsName = workspace?.name ?? `Workspace #${workspaceId}`;
+      for (const member of members) {
+        if (member.userId === user.userId) continue;
+        await createNotification({
+          userId: member.userId,
+          type: "paper_added",
+          title: `New paper in ${wsName}`,
+          message: `${user.username} added "${paper.title}" to "${wsName}".`,
+          link: `/shared-workspaces/${workspaceId}`,
+          metadata: { workspaceId, paperId: paper.id },
+        });
+      }
+    } catch (notifyError) {
+      console.log("paper_added notification skipped:", notifyError);
+    }
+
     return res.status(200).json({ message: "ok", data: paper });
   } catch (error) {
     console.log("Error (addWorkspacePaper):", error);
@@ -352,6 +377,7 @@ export const inviteWorkspaceMembers: AuthenticatedValidatedRequestHandler<
       return res.status(404).json({ error: "Workspace not found" });
     }
 
+    const inviteRole = req.body.role ?? "viewer";
     const uniqueEmails = Array.from(
       new Set(req.body.inviteEmails.map((e) => e.trim().toLowerCase()))
     );
@@ -391,7 +417,7 @@ export const inviteWorkspaceMembers: AuthenticatedValidatedRequestHandler<
           invitedById: user.userId,
           invitedEmail,
           token,
-          role: "viewer",
+          role: inviteRole,
           status: "pending",
         });
 
@@ -401,11 +427,12 @@ export const inviteWorkspaceMembers: AuthenticatedValidatedRequestHandler<
             type: "workspace_invite",
             status: "unread",
             title: `Workspace invite: ${workspace.name}`,
-            message: `${user.username} invited you to join "${workspace.name}".`,
+            message: `${user.username} invited you to join "${workspace.name}" as a ${inviteRole}.`,
             link: "/shared-workspaces",
             metadata: {
               workspaceId,
               workspaceName: workspace.name,
+              role: inviteRole,
               inviteToken: token,
             } as never,
           });
@@ -417,10 +444,116 @@ export const inviteWorkspaceMembers: AuthenticatedValidatedRequestHandler<
 
     return res.status(200).json({
       message: "ok",
-      data: { invited, skipped },
+      data: { invited, skipped, role: inviteRole },
     });
   } catch (error) {
     console.log("Error (inviteWorkspaceMembers):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const updateWorkspaceMemberRole: AuthenticatedValidatedRequestHandler<
+  typeof updateMemberRoleSchema,
+  { id: string; memberId: string }
+> = async (req, res) => {
+  try {
+    const user = res.locals.user;
+    const workspaceId = Number(req.params.id);
+    const memberId = Number(req.params.memberId);
+    if (
+      !Number.isInteger(workspaceId) ||
+      workspaceId <= 0 ||
+      !Number.isInteger(memberId) ||
+      memberId <= 0
+    ) {
+      return res.status(400).json({ error: "Invalid workspace or member id" });
+    }
+
+    const membership = await getWorkspaceMembership(workspaceId, user.userId);
+    if (!membership) {
+      return res.status(404).json({ error: "Workspace not found" });
+    }
+    if (membership.role.toLowerCase() !== "owner") {
+      return res
+        .status(403)
+        .json({ error: "Only workspace owners can update member roles" });
+    }
+
+    const target = await WorkspaceMember.where({
+      id: memberId,
+      workSpaceId: workspaceId,
+    }).first();
+    if (!target) {
+      return res.status(404).json({ error: "Member not found" });
+    }
+    if (target.role.toLowerCase() === "owner") {
+      return res
+        .status(400)
+        .json({ error: "Cannot change the role of the workspace owner" });
+    }
+
+    await WorkspaceMember.whereUnique({ id: target.id }).update({
+      role: req.body.role,
+    });
+
+    return res.status(200).json({
+      message: "ok",
+      data: { memberId: target.id, role: req.body.role },
+    });
+  } catch (error) {
+    console.log("Error (updateWorkspaceMemberRole):", error);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+};
+
+export const removeWorkspaceMember: AuthenticatedRequestHandler<{
+  id: string;
+  memberId: string;
+}> = async (req, res) => {
+  try {
+    const user = res.locals.user;
+    const workspaceId = Number(req.params.id);
+    const memberId = Number(req.params.memberId);
+    if (
+      !Number.isInteger(workspaceId) ||
+      workspaceId <= 0 ||
+      !Number.isInteger(memberId) ||
+      memberId <= 0
+    ) {
+      return res.status(400).json({ error: "Invalid workspace or member id" });
+    }
+
+    const membership = await getWorkspaceMembership(workspaceId, user.userId);
+    if (!membership) {
+      return res.status(404).json({ error: "Workspace not found" });
+    }
+    if (membership.role.toLowerCase() !== "owner") {
+      return res
+        .status(403)
+        .json({ error: "Only workspace owners can remove members" });
+    }
+
+    const target = await WorkspaceMember.where({
+      id: memberId,
+      workSpaceId: workspaceId,
+    }).first();
+    if (!target) {
+      return res.status(404).json({ error: "Member not found" });
+    }
+    if (target.role.toLowerCase() === "owner") {
+      return res
+        .status(400)
+        .json({ error: "Cannot remove the workspace owner" });
+    }
+
+    await WorkspaceMember.whereUnique({ id: target.id }).delete();
+
+    return res.status(200).json({
+      message: "ok",
+      data: { removed: true, memberId: target.id },
+    });
+  } catch (error) {
+    console.log("Error (removeWorkspaceMember):", error);
     return res.status(500).json({ error: "Something went wrong" });
   }
 };

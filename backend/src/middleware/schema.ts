@@ -103,7 +103,14 @@ export const inviteMembersSchema = z.object({
     .array(z.string().trim().email("Valid email address is required"))
     .min(1, "At least one email is required")
     .max(20),
+  role: z.enum(["viewer", "researcher"]).optional().default("viewer"),
 });
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(["viewer", "researcher"]),
+});
+
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
 
 export const bookmarkPaperSchema = z.object({
   externalId: z.string().trim().optional(),

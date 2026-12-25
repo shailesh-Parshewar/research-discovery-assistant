@@ -8,12 +8,15 @@ import {
   getWorkspaceDetail,
   getWorkspaceList,
   inviteWorkspaceMembers,
+  removeWorkspaceMember,
   stageWorkspaceCitation,
+  updateWorkspaceMemberRole,
 } from "../controllers/workspace";
 import {
   addWorkspacePaperSchema,
   inviteMembersSchema,
   stageCitationSchema,
+  updateMemberRoleSchema,
 } from "../middleware/schema";
 import { validateBody } from "../middleware/validateBodySchema";
 import { sanitizeWorkspace } from "../middleware/workspace";
@@ -52,6 +55,17 @@ workspaceRouter.post(
   verifyAuthToken,
   validateBody(inviteMembersSchema),
   inviteWorkspaceMembers
+);
+workspaceRouter.patch(
+  "/:id/members/:memberId",
+  verifyAuthToken,
+  validateBody(updateMemberRoleSchema),
+  updateWorkspaceMemberRole
+);
+workspaceRouter.delete(
+  "/:id/members/:memberId",
+  verifyAuthToken,
+  removeWorkspaceMember
 );
 
 export default workspaceRouter;
