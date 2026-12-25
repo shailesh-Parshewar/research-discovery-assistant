@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import type { ApiResponse } from "./auth.actions";
+import type { StagedCitationItem } from "./workspace.client";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:5000";
 
@@ -103,6 +104,75 @@ export async function getWorkspaceInvitations(): Promise<
     console.log("dev-error (getWorkspaceInvitations):", error);
     return [];
   }
+}
+
+export type WorkspaceMemberInfo = {
+  id: number;
+  userId: number;
+  username: string;
+  email?: string;
+  role: string;
+};
+
+export type WorkspacePaperItem = {
+  paperId: number;
+  title: string;
+  url?: string | null;
+  pdfUrl?: string | null;
+  doi?: string | null;
+  authors?: string[];
+  publicationYear?: number | null;
+  venue?: string | null;
+  notes?: string | null;
+  addedByUsername?: string;
+};
+
+export type WorkspaceDetail = WorkspaceRecord & {
+  role: string;
+  ownerName?: string;
+  members?: WorkspaceMemberInfo[];
+  papers?: WorkspacePaperItem[];
+  citations?: StagedCitationItem[];
+};
+
+/**
+ * Fetches a single workspace's details from `GET /workspaces/:id`, falling back
+ * to the user's membership list if the detail endpoint is not available yet.
+ */
+export async function getWorkspaceById(
+  workspaceId: number
+): Promise<WorkspaceDetail | null> {
+  try {
+    const cookieStore = await cookies();
+    const res = await fetch(`${backendUrl}/workspaces/${workspaceId}`, {
+      headers: {
+        cookie: cookieStore.toString(),
+      },
+      cache: "no-store",
+    });
+
+    if (res.ok) {
+      const payload = (await res.json()) as {
+        message?: string;
+        data?: WorkspaceDetail;
+      };
+      if (payload.data) return payload.data;
+    }
+  } catch (error) {
+    console.log("dev-error (getWorkspaceById):", error);
+  }
+
+  const memberships = await getUserWorkspaces();
+  const match = memberships.find((m) => m.workSpace.id === workspaceId);
+  if (!match) return null;
+
+  return {
+    ...match.workSpace,
+    role: match.role,
+    members: [],
+    papers: [],
+    citations: [],
+  };
 }
 
 /**

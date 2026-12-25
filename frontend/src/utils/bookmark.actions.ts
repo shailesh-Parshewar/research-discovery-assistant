@@ -1,48 +1,23 @@
-import type { NormalizedPaper } from "./search.actions";
-
-export type BookmarkItem = {
-  key: string;
+export type BookmarkPaperInput = {
+  externalId: string;
   title: string;
-  url: string | null;
-  pdfUrl: string | null;
-  doi: string | null;
-  authors: string[];
-  publicationYear: number | null;
-  venue: string | null;
-  source: string;
-  createdAt: string;
+  url?: string | null;
+  pdfUrl?: string | null;
+  doi?: string | null;
+  authors?: string[];
+  publicationYear?: number | null;
+  venue?: string | null;
+  abstract?: string | null;
 };
 
-const STORAGE_KEY = "scholarstream:bookmarks";
+export type BookmarkItem = BookmarkPaperInput & {
+  id?: number;
+  createdAt?: string;
+};
 
-export function getBookmarkKey(paper: Pick<NormalizedPaper, "source" | "externalId" | "url" | "title">): string {
-  if (paper.source && paper.externalId) {
-    return `${paper.source}:${paper.externalId}`;
-  }
-  return paper.url || paper.title;
-}
-
-function readLocalBookmarks(): BookmarkItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as BookmarkItem[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalBookmarks(items: BookmarkItem[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
+/**
+ * Fetches the user's bookmarked papers from `GET /api/bookmarks`.
+ */
 export async function fetchBookmarks(): Promise<BookmarkItem[]> {
   try {
     const res = await fetch("/api/bookmarks", {
@@ -50,62 +25,32 @@ export async function fetchBookmarks(): Promise<BookmarkItem[]> {
       credentials: "include",
       cache: "no-store",
     });
-    if (res.ok) {
-      const payload = (await res.json()) as { data?: BookmarkItem[] };
-      if (Array.isArray(payload.data)) {
-        writeLocalBookmarks(payload.data);
-        return payload.data;
-      }
-    }
+    if (!res.ok) return [];
+    const payload = (await res.json().catch(() => null)) as {
+      data?: BookmarkItem[];
+    } | null;
+    return Array.isArray(payload?.data) ? payload.data : [];
   } catch {
-    // Fall back to local session bookmarks
+    return [];
   }
-  return readLocalBookmarks();
 }
 
-export async function addBookmark(paper: NormalizedPaper): Promise<BookmarkItem> {
-  const item: BookmarkItem = {
-    key: getBookmarkKey(paper),
-    title: paper.title,
-    url: paper.url,
-    pdfUrl: paper.pdfUrl,
-    doi: paper.doi,
-    authors: paper.authors,
-    publicationYear: paper.publicationYear,
-    venue: paper.venue,
-    source: paper.source,
-    createdAt: new Date().toISOString(),
-  };
-
-  const current = readLocalBookmarks();
-  if (!current.some((b) => b.key === item.key)) {
-    writeLocalBookmarks([item, ...current]);
-  }
-
+/**
+ * Toggles a paper bookmark via `POST /api/bookmarks` or `DELETE /api/bookmarks`.
+ */
+export async function toggleBookmarkApi(
+  paper: BookmarkPaperInput,
+  currentlyBookmarked: boolean
+): Promise<{ ok: boolean }> {
   try {
-    await fetch("/api/bookmarks", {
-      method: "POST",
+    const res = await fetch("/api/bookmarks", {
+      method: currentlyBookmarked ? "DELETE" : "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify(item),
+      body: JSON.stringify(paper),
     });
+    return { ok: res.ok };
   } catch {
-    // Local fallback already persisted
-  }
-
-  return item;
-}
-
-export async function removeBookmark(key: string): Promise<void> {
-  const current = readLocalBookmarks();
-  writeLocalBookmarks(current.filter((b) => b.key !== key));
-
-  try {
-    await fetch(`/api/bookmarks/${encodeURIComponent(key)}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-  } catch {
-    // Local fallback already updated
+    return { ok: false };
   }
 }

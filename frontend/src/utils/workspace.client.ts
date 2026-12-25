@@ -1,0 +1,83 @@
+export type StagedCitationItem = {
+  id: number;
+  workspaceId: number;
+  paperId?: number;
+  title: string;
+  quotedText: string;
+  paperUrl?: string | null;
+  addedByUsername?: string;
+  createdAt: string;
+};
+
+export type AddPaperToWorkspaceInput = {
+  title: string;
+  url?: string | null;
+  pdfUrl?: string | null;
+  doi?: string | null;
+  authors?: string[];
+  publicationYear?: number | null;
+  venue?: string | null;
+  abstract?: string | null;
+  notes?: string;
+};
+
+/**
+ * Adds a paper link to a workspace via `POST /api/workspaces/:id/papers`.
+ */
+export async function addPaperToWorkspace(
+  workspaceId: number,
+  input: AddPaperToWorkspaceInput
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/workspaces/${workspaceId}/papers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      return { ok: false, error: payload?.error || "Failed to add paper." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error while adding paper." };
+  }
+}
+
+export type StageCitationInput = {
+  title: string;
+  quotedText: string;
+  paperUrl?: string | null;
+  paperId?: number;
+};
+
+/**
+ * Adds an available citation link to a workspace via
+ * `POST /api/workspaces/:id/citations`.
+ */
+export async function stageCitationInWorkspace(
+  workspaceId: number,
+  input: StageCitationInput
+): Promise<{ ok: boolean; data?: StagedCitationItem; error?: string }> {
+  try {
+    const res = await fetch(`/api/workspaces/${workspaceId}/citations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(input),
+    });
+    const payload = (await res.json().catch(() => null)) as {
+      data?: StagedCitationItem;
+      error?: string;
+    } | null;
+    if (!res.ok) {
+      return { ok: false, error: payload?.error || "Failed to add citation." };
+    }
+    return { ok: true, data: payload?.data };
+  } catch {
+    return { ok: false, error: "Network error while adding citation." };
+  }
+}
