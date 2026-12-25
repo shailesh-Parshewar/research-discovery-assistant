@@ -90,9 +90,10 @@ model Paper {
   embedding       Raw(sql`vector(1024)`)?
   createdAt       DateTime                     @default(now())
 
-  bookmarkedBy    UserBookmark[]               @relation(name: "paper_bookmarks")
-  workspacePapers WorkspacePaper[]             @relation(name: "paper_workspaces")
-  stagedCitations StagedCitation[]             @relation(name: "paper_staged_citations")
+  bookmarkedBy          UserBookmark[]               @relation(name: "paper_bookmarks")
+  workspacePapers       WorkspacePaper[]             @relation(name: "paper_workspaces")
+  stagedCitations       StagedCitation[]             @relation(name: "paper_staged_citations")
+  relevanceExplanations PaperRelevance[]             @relation(name: "paper_relevance_explanations")
 }
 
 model UserBookmark {
@@ -179,4 +180,20 @@ model Notification {
   readAt    DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @default(now()) @onUpdate(now())
+}
+
+model PaperRelevance {
+  id           Int      @id @default(autoincrement())
+  paper        Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade, name: "paper_relevance_explanations")
+  paperId      Int
+  queryHash    String
+  queryText    String
+  summary      String
+  keyPoints    String[] @default([])
+  probedSource String?
+  usedLlm      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @onUpdate(now())
+
+  @@unique([paperId, queryHash])
 }

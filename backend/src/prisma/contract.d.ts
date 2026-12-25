@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ce6fe101b5f5d205ef77689e067a1ce9da0314a0d2a92cb693a35f640e56053b'>;
+  StorageHashBase<'1587f4ed3c252563f7f60d3a7d58a8363e16680b5bbd9fae97a960827b3c08d2'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ed658af27e921e1d7b7da8139c547d32231362cecadded8fb77889932b494470'>;
+  ExecutionHashBase<'4e4d12cee6d9454a4bab4677750041a21f9167515cf30e82311bc370953cef3c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -403,9 +403,25 @@ export namespace Models {
     title: FieldOutputTypes['public']['Paper']['title'];
     venue: FieldOutputTypes['public']['Paper']['venue'];
     bookmarkedBy: public_UserBookmark[];
+    relevanceExplanations: public_PaperRelevance[];
     stagedCitations: public_StagedCitation[];
     workspacePapers: public_WorkspacePaper[];
-    readonly [RelationKeys]?: 'bookmarkedBy' | 'stagedCitations' | 'workspacePapers';
+    readonly [RelationKeys]?:
+      'bookmarkedBy' | 'relevanceExplanations' | 'stagedCitations' | 'workspacePapers';
+  };
+  export type public_PaperRelevance = {
+    createdAt: FieldOutputTypes['public']['PaperRelevance']['createdAt'];
+    id: FieldOutputTypes['public']['PaperRelevance']['id'];
+    keyPoints: FieldOutputTypes['public']['PaperRelevance']['keyPoints'];
+    paperId: FieldOutputTypes['public']['PaperRelevance']['paperId'];
+    probedSource: FieldOutputTypes['public']['PaperRelevance']['probedSource'];
+    queryHash: FieldOutputTypes['public']['PaperRelevance']['queryHash'];
+    queryText: FieldOutputTypes['public']['PaperRelevance']['queryText'];
+    summary: FieldOutputTypes['public']['PaperRelevance']['summary'];
+    updatedAt: FieldOutputTypes['public']['PaperRelevance']['updatedAt'];
+    usedLlm: FieldOutputTypes['public']['PaperRelevance']['usedLlm'];
+    paper: public_Paper;
+    readonly [RelationKeys]?: 'paper';
   };
   export type public_SearchHistory = {
     createdAt: FieldOutputTypes['public']['SearchHistory']['createdAt'];
@@ -524,6 +540,7 @@ export declare const models: {
   public: {
     Notification: Models.public_Notification;
     Paper: Models.public_Paper;
+    PaperRelevance: Models.public_PaperRelevance;
     SearchHistory: Models.public_SearchHistory;
     StagedCitation: Models.public_StagedCitation;
     User: Models.public_User;
@@ -749,6 +766,110 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['doi'] }];
               indexes: readonly [];
               foreignKeys: readonly [];
+            };
+            readonly PaperRelevance: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly keyPoints: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly paperId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly probedSource: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly queryHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly queryText: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly summary: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly usedLlm: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['paperId', 'queryHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'PaperRelevance_paperId_idx_7a142489';
+                  readonly prefix: 'PaperRelevance_paperId_idx';
+                  readonly columns: readonly ['paperId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PaperRelevance';
+                    readonly columns: readonly ['paperId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Paper';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly SearchHistory: {
               columns: {
@@ -1502,6 +1623,10 @@ type ContractBase = Omit<
       readonly model: 'Notification';
     };
     readonly Paper: { readonly namespace: 'public' & NamespaceId; readonly model: 'Paper' };
+    readonly PaperRelevance: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PaperRelevance';
+    };
     readonly SearchHistory: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'SearchHistory';
@@ -1693,6 +1818,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['paperId'];
                 };
               };
+              readonly relevanceExplanations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PaperRelevance';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paperId'];
+                };
+              };
               readonly stagedCitations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1731,6 +1867,89 @@ type ContractBase = Omit<
                 readonly publicationYear: { readonly column: 'publicationYear' };
                 readonly title: { readonly column: 'title' };
                 readonly venue: { readonly column: 'venue' };
+              };
+            };
+          };
+          readonly PaperRelevance: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly keyPoints: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly paperId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly probedSource: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly queryHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly queryText: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly summary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly usedLlm: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: {
+              readonly paper: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Paper';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paperId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PaperRelevance';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly keyPoints: { readonly column: 'keyPoints' };
+                readonly paperId: { readonly column: 'paperId' };
+                readonly probedSource: { readonly column: 'probedSource' };
+                readonly queryHash: { readonly column: 'queryHash' };
+                readonly queryText: { readonly column: 'queryText' };
+                readonly summary: { readonly column: 'summary' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly usedLlm: { readonly column: 'usedLlm' };
               };
             };
           };
@@ -2515,6 +2734,18 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Notification';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PaperRelevance';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
