@@ -38,6 +38,16 @@ import { AddToWorkspaceModal } from "./add-to-workspace-modal";
 import { ComparisonDock } from "./comparison-dock";
 
 type SortMode = "relevant" | "newest" | "cited";
+type SearchMode = "semantic" | "keyword";
+
+const DEFAULT_DATABASES: ResearchDatabaseId[] = [
+  "openalex",
+  "semantic_scholar",
+  "crossref",
+  "arxiv",
+  "europe_pmc",
+  "dblp",
+];
 
 function getPaperKey(paper: NormalizedPaper): string {
   return `${paper.source}:${paper.externalId}`;
@@ -51,12 +61,14 @@ export function SearchDiscoveryView({
   const { activeParams, submitSearch, data, error, isLoading, isFetching } =
     usePaperSearch();
 
+  const [searchMode, setSearchMode] = useState<SearchMode>("semantic");
   const [openAccessOnly, setOpenAccessOnly] = useState(false);
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [selectedPapers, setSelectedPapers] = useState<NormalizedPaper[]>([]);
   const [modalPaper, setModalPaper] = useState<NormalizedPaper | null>(null);
   const [fromYear, setFromYear] = useState<string>("");
+  const [toYear, setToYear] = useState<string>("");
   const [authorFilter, setAuthorFilter] = useState("");
   const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
     []
@@ -76,13 +88,35 @@ export function SearchDiscoveryView({
   }, []);
 
   const availableSources = useMemo(() => {
-    if (!data?.sources) return [];
-    return data.sources.filter((s) => s.status === "ok" && s.count > 0);
+    const counts = new Map<ResearchDatabaseId, number>();
+    for (const src of data?.sources ?? []) {
+      if (src.status === "ok") {
+        counts.set(src.database, src.count);
+      }
+    }
+    return DEFAULT_DATABASES.map((database) => ({
+      database,
+      count: counts.get(database) ?? null,
+    }));
+  }, [data]);
+
+  const topAuthors = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const paper of data?.papers ?? []) {
+      for (const author of paper.authors.slice(0, 3)) {
+        const trimmed = author.trim();
+        if (trimmed) counts.set(trimmed, (counts.get(trimmed) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
   }, [data]);
 
   const filteredPapers = useMemo(() => {
     const raw = data?.papers ?? [];
     const minYear = fromYear ? Number(fromYear) : null;
+    const maxYear = toYear ? Number(toYear) : null;
     const authorQuery = authorFilter.trim().toLowerCase();
 
     const filtered = raw.filter((paper) => {
@@ -95,6 +129,14 @@ export function SearchDiscoveryView({
         !Number.isNaN(minYear) &&
         paper.publicationYear !== null &&
         paper.publicationYear < minYear
+      ) {
+        return false;
+      }
+      if (
+        maxYear &&
+        !Number.isNaN(maxYear) &&
+        paper.publicationYear !== null &&
+        paper.publicationYear > maxYear
       ) {
         return false;
       }
@@ -130,15 +172,36 @@ export function SearchDiscoveryView({
     bookmarkedOnly,
     bookmarkedIds,
     fromYear,
+    toYear,
     authorFilter,
     selectedSources,
     sortBy,
   ]);
 
+  const handleApplyServerFilters = () => {
+    const query = activeParams?.query?.trim();
+    if (!query) return;
+
+    const parsedFrom = fromYear ? Number(fromYear) : undefined;
+    const parsedTo = toYear ? Number(toYear) : undefined;
+
+    submitSearch({
+      query,
+      ...(openAccessOnly ? { openAccessOnly: true } : {}),
+      ...(parsedFrom && !Number.isNaN(parsedFrom)
+        ? { fromYear: parsedFrom }
+        : {}),
+      ...(parsedTo && !Number.isNaN(parsedTo) ? { toYear: parsedTo } : {}),
+      ...(selectedSources.length > 0 ? { databases: selectedSources } : {}),
+    });
+  };
+
   const handleResetFilters = () => {
+    setSearchMode("semantic");
     setOpenAccessOnly(false);
     setBookmarkedOnly(false);
     setFromYear("");
+    setToYear("");
     setAuthorFilter("");
     setSelectedSources([]);
     setSortBy("relevant");
@@ -308,6 +371,41 @@ export function SearchDiscoveryView({
                 </Button>
               </Flex>
 
+              {/* Search Mode */}
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.default"
+                  mb={2}
+                >
+                  Search mode
+                </Text>
+                <HStack gap={1.5}>
+                  <Button
+                    size="xs"
+                    flex={1}
+                    variant={searchMode === "semantic" ? "solid" : "outline"}
+                    onClick={() => setSearchMode("semantic")}
+                  >
+                    <LuSparkles size={12} /> Semantic
+                  </Button>
+                  <Button
+                    size="xs"
+                    flex={1}
+                    variant={searchMode === "keyword" ? "solid" : "outline"}
+                    onClick={() => setSearchMode("keyword")}
+                  >
+                    Keyword
+                  </Button>
+                </HStack>
+                <Text fontSize="2xs" color="fg.subtle" mt={1.5}>
+                  {searchMode === "semantic"
+                    ? "Find ideas, not just exact words."
+                    : "Find exact terms in research papers."}
+                </Text>
+              </Box>
+
               {/* Open Access & Bookmarks */}
               <Box>
                 <Text
@@ -354,7 +452,7 @@ export function SearchDiscoveryView({
                 </Stack>
               </Box>
 
-              {/* Earliest Publication Year */}
+              {/* Publication Year */}
               <Box>
                 <Text
                   fontSize="xs"
@@ -362,16 +460,39 @@ export function SearchDiscoveryView({
                   color="fg.default"
                   mb={2}
                 >
-                  Published from year
+                  Publication year
                 </Text>
-                <Input
-                  type="number"
-                  min={1950}
+                <HStack gap={2} mb={2}>
+                  <Input
+                    type="number"
+                    min={1950}
+                    max={2026}
+                    placeholder="From (e.g. 2020)"
+                    value={fromYear}
+                    onChange={(e) => setFromYear(e.target.value)}
+                    size="sm"
+                  />
+                  <Text fontSize="xs" color="fg.subtle">
+                    –
+                  </Text>
+                  <Input
+                    type="number"
+                    min={1950}
+                    max={2026}
+                    placeholder="To (2026)"
+                    value={toYear}
+                    onChange={(e) => setToYear(e.target.value)}
+                    size="sm"
+                  />
+                </HStack>
+                <input
+                  type="range"
+                  min={2010}
                   max={2026}
-                  placeholder="e.g. 2020"
-                  value={fromYear}
+                  value={fromYear ? Number(fromYear) : 2010}
                   onChange={(e) => setFromYear(e.target.value)}
-                  size="sm"
+                  aria-label="Earliest publication year"
+                  style={{ width: "100%" }}
                 />
               </Box>
 
@@ -383,7 +504,7 @@ export function SearchDiscoveryView({
                   color="fg.default"
                   mb={2}
                 >
-                  Author
+                  Authors
                 </Text>
                 <InputGroup startElement={<LuSearch size={14} />}>
                   <Input
@@ -393,23 +514,11 @@ export function SearchDiscoveryView({
                     onChange={(e) => setAuthorFilter(e.target.value)}
                   />
                 </InputGroup>
-              </Box>
-
-              {/* Sources */}
-              {availableSources.length > 0 ? (
-                <Box>
-                  <Text
-                    fontSize="xs"
-                    fontWeight="semibold"
-                    color="fg.default"
-                    mb={2}
-                  >
-                    Databases
-                  </Text>
-                  <Stack gap={2}>
-                    {availableSources.map((src) => (
+                {topAuthors.length > 0 ? (
+                  <Stack gap={1.5} mt={2.5}>
+                    {topAuthors.map(([name, count]) => (
                       <Flex
-                        key={src.database}
+                        key={name}
                         as="label"
                         justify="space-between"
                         align="center"
@@ -418,21 +527,96 @@ export function SearchDiscoveryView({
                         <HStack gap={2}>
                           <input
                             type="checkbox"
-                            checked={selectedSources.includes(src.database)}
-                            onChange={() => toggleSource(src.database)}
+                            checked={
+                              authorFilter.toLowerCase() === name.toLowerCase()
+                            }
+                            onChange={() =>
+                              setAuthorFilter(
+                                authorFilter.toLowerCase() === name.toLowerCase()
+                                  ? ""
+                                  : name
+                              )
+                            }
                           />
-                          <Text fontSize="xs" color="fg.muted">
-                            {src.database}
+                          <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                            {name}
                           </Text>
                         </HStack>
                         <Text fontSize="xs" color="fg.subtle">
-                          {src.count}
+                          {count}
                         </Text>
                       </Flex>
                     ))}
                   </Stack>
-                </Box>
+                ) : null}
+              </Box>
+
+              {/* Sources */}
+              <Box>
+                <Text
+                  fontSize="xs"
+                  fontWeight="semibold"
+                  color="fg.default"
+                  mb={2}
+                >
+                  Databases
+                </Text>
+                <Stack gap={2}>
+                  {availableSources.map((src) => (
+                    <Flex
+                      key={src.database}
+                      as="label"
+                      justify="space-between"
+                      align="center"
+                      cursor="pointer"
+                    >
+                      <HStack gap={2}>
+                        <input
+                          type="checkbox"
+                          checked={selectedSources.includes(src.database)}
+                          onChange={() => toggleSource(src.database)}
+                        />
+                        <Text fontSize="xs" color="fg.muted">
+                          {src.database}
+                        </Text>
+                      </HStack>
+                      {src.count !== null ? (
+                        <Text fontSize="xs" color="fg.subtle">
+                          {src.count}
+                        </Text>
+                      ) : null}
+                    </Flex>
+                  ))}
+                </Stack>
+              </Box>
+
+              {activeParams?.query ? (
+                <Button
+                  size="sm"
+                  variant="solid"
+                  w="full"
+                  onClick={handleApplyServerFilters}
+                  loading={isFetching}
+                >
+                  Apply Filters to Search
+                </Button>
               ) : null}
+
+              <HStack
+                gap={2}
+                pt={3}
+                borderTopWidth="1px"
+                borderColor="border.subtle"
+                color="fg.subtle"
+                align="start"
+              >
+                <Box color="accent" mt={0.5} flexShrink={0}>
+                  <LuSparkles size={14} />
+                </Box>
+                <Text fontSize="xs" lineHeight="short">
+                  A better question is the start of a better discovery.
+                </Text>
+              </HStack>
             </Stack>
           </Box>
         </GridItem>
