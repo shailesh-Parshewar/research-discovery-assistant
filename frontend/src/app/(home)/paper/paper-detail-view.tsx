@@ -5,6 +5,11 @@ import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import {
+  CITATION_STYLES,
+  formatPaperCitation,
+  type CitationStyle,
+} from "@/utils/citation-formats";
+import {
   fetchPaperRelevanceApi,
   lookupPaperApi,
   readActivePaperForView,
@@ -39,15 +44,6 @@ import {
   LuSparkles,
 } from "react-icons/lu";
 
-function buildCitationText(paper: NormalizedPaper): string {
-  const authors =
-    paper.authors.length > 0 ? paper.authors.join(", ") : "Unknown Authors";
-  const year = paper.publicationYear ? ` (${paper.publicationYear})` : "";
-  const venue = paper.venue ? ` ${paper.venue}.` : "";
-  const doi = paper.doi ? ` https://doi.org/${paper.doi}` : "";
-  return `${authors}${year}. ${paper.title}.${venue}${doi}`.trim();
-}
-
 export function PaperDetailView({
   workspaces = [],
   initialPaperId = null,
@@ -66,6 +62,7 @@ export function PaperDetailView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("APA");
 
   const shouldExplainRelevance = Boolean(
     paper && sourcePage === "search" && matchedQuery
@@ -213,10 +210,13 @@ export function PaperDetailView({
   const handleCopyCitation = async () => {
     if (!paper) return;
     try {
-      await navigator.clipboard.writeText(buildCitationText(paper));
+      await navigator.clipboard.writeText(
+        formatPaperCitation(paper, citationStyle)
+      );
       toaster.create({
         type: "success",
-        title: "Citation copied to clipboard",
+        title: `${citationStyle} citation copied`,
+        description: "Ready to paste into your document.",
       });
     } catch {
       toaster.create({
@@ -571,9 +571,23 @@ export function PaperDetailView({
                   onClick={() => void handleCopyCitation()}
                 >
                   <LuCopy size={13} />
-                  Copy Citation
+                  Copy {citationStyle}
                 </Button>
               </Flex>
+
+              <HStack gap={1.5} mb={3} flexWrap="wrap">
+                {CITATION_STYLES.map((style) => (
+                  <Button
+                    key={style}
+                    size="xs"
+                    variant={citationStyle === style ? "solid" : "outline"}
+                    onClick={() => setCitationStyle(style)}
+                  >
+                    {style}
+                  </Button>
+                ))}
+              </HStack>
+
               <Box
                 p={3.5}
                 borderRadius="control"
@@ -581,8 +595,14 @@ export function PaperDetailView({
                 borderWidth="1px"
                 borderColor="border.subtle"
               >
-                <Text fontSize="xs" color="fg.muted" lineHeight="relaxed">
-                  {buildCitationText(paper)}
+                <Text
+                  fontSize="xs"
+                  color="fg.muted"
+                  lineHeight="relaxed"
+                  whiteSpace="pre-wrap"
+                  fontFamily={citationStyle === "BibTeX" ? "mono" : "body"}
+                >
+                  {formatPaperCitation(paper, citationStyle)}
                 </Text>
               </Box>
             </Box>
