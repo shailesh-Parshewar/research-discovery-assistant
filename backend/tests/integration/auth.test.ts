@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dbMocks = vi.hoisted(() => ({
   userWhereFirst: vi.fn(),
   userCreate: vi.fn(),
+  userUpdate: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -13,7 +14,10 @@ vi.mock("../../src/prisma/db", () => ({
     orm: {
       public: {
         User: {
-          whereUnique: () => ({ first: dbMocks.userWhereFirst }),
+          whereUnique: () => ({
+            first: dbMocks.userWhereFirst,
+            update: dbMocks.userUpdate,
+          }),
           create: dbMocks.userCreate,
         },
         Workspace: {
@@ -147,5 +151,29 @@ describe("/auth endpoints", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ message: "ok" });
     expect(res.headers["set-cookie"]?.[0]).toContain("token=;");
+  });
+
+  it("PATCH /auth/profile updates username and refreshes JWT cookie", async () => {
+    const token = jwt.sign(
+      { userId: 7, email: "bob@example.com", username: "bob" },
+      process.env["JWT_SECRET"]!
+    );
+    dbMocks.userUpdate.mockResolvedValueOnce({
+      id: 7,
+      email: "bob@example.com",
+      username: "Dr. Bob",
+    });
+
+    const res = await request(app)
+      .patch("/auth/profile")
+      .set("Cookie", [`token=${token}`])
+      .send({ username: "Dr. Bob" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      message: "ok",
+      data: { userId: 7, email: "bob@example.com", username: "Dr. Bob" },
+    });
+    expect(res.headers["set-cookie"]?.[0]).toContain("token=");
   });
 });

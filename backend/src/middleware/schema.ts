@@ -117,6 +117,15 @@ export const bookmarkPaperSchema = z.object({
   abstract: z.string().trim().nullable().optional(),
 });
 
+export const updateProfileSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(2, "Username must be at least 2 characters")
+    .max(50, "Username must be at most 50 characters"),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type BookmarkPaperInput = z.infer<typeof bookmarkPaperSchema>;
 export type InviteMembersInput = z.infer<typeof inviteMembersSchema>;
 export type AddWorkspacePaperInput = z.infer<typeof addWorkspacePaperSchema>;
