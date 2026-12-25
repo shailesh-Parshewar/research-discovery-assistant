@@ -120,7 +120,7 @@ const page = async () => {
           {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
-              <Link key={stat.label} href={stat.href}>
+              <Link key={stat.label} href={stat.href} prefetch={false}>
                 <Box
                   layerStyle="surface"
                   h="full"
@@ -218,7 +218,7 @@ const page = async () => {
                       A little structure for your next big idea.
                     </Text>
                   </Box>
-                  <Link href="/my-collections">
+                  <Link href="/my-collections" prefetch={false}>
                     <Button size="sm" variant="ghost">
                       View all <LuArrowRight />
                     </Button>
