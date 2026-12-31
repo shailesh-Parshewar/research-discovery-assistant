@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorBanner } from "@/components/ui/error-banner";
+import { toaster } from "@/components/ui/toaster";
 import {
   fetchSearchHistoryApi,
   type SearchHistoryItem,
@@ -25,6 +26,7 @@ import { useMemo, useState } from "react";
 import {
   LuArrowRight,
   LuClock,
+  LuCopy,
   LuHistory,
   LuSearch,
   LuSparkles,
@@ -63,6 +65,7 @@ export function SearchHistoryView() {
     const filters = item.filtersJson ?? {};
     submitSearch({
       query: item.queryText,
+      ...(item.workspaceId ? { workspaceId: item.workspaceId } : {}),
       ...(filters.searchMode ? { searchMode: filters.searchMode } : {}),
       ...(filters.openAccessOnly ? { openAccessOnly: true } : {}),
       ...(filters.fromYear ? { fromYear: filters.fromYear } : {}),
@@ -73,6 +76,26 @@ export function SearchHistoryView() {
       ...(filters.limit ? { limit: filters.limit } : {}),
     });
     router.push("/search");
+  };
+
+  const handleCopyDbQuery = async (
+    e: React.MouseEvent,
+    database: string,
+    query: string
+  ) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(query);
+      toaster.create({
+        type: "success",
+        title: `${database} query copied`,
+      });
+    } catch {
+      toaster.create({
+        type: "error",
+        title: "Could not copy query",
+      });
+    }
   };
 
   return (
@@ -274,6 +297,20 @@ export function SearchHistoryView() {
                         {mode === "semantic" ? <LuSparkles size={10} /> : null}
                         {mode === "semantic" ? "Semantic" : "Keyword"}
                       </Badge>
+                      {item.workspaceName ? (
+                        <Badge
+                          bg="info.subtle"
+                          color="info"
+                          borderWidth="1px"
+                          borderColor="border"
+                          borderRadius="control"
+                          px={2}
+                          py={0.5}
+                          fontSize="2xs"
+                        >
+                          {item.workspaceName}
+                        </Badge>
+                      ) : null}
                     </HStack>
 
                     <HStack
@@ -297,6 +334,61 @@ export function SearchHistoryView() {
                         <Text>· From {item.filtersJson.fromYear}</Text>
                       ) : null}
                     </HStack>
+
+                    {item.databaseQueries && item.databaseQueries.length > 0 ? (
+                      <Stack gap={1.5} pt={1.5}>
+                        {item.databaseQueries.map((entry, idx) => (
+                          <Flex
+                            key={`${entry.database}-${idx}`}
+                            align="center"
+                            gap={2}
+                            p={2}
+                            borderRadius="control"
+                            bg="bg.canvas"
+                            borderWidth="1px"
+                            borderColor="border.subtle"
+                            justify="space-between"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <HStack gap={2} minW={0} flex={1}>
+                              <Badge
+                                bg="info.subtle"
+                                color="info"
+                                borderRadius="control"
+                                px={1.5}
+                                py={0.5}
+                                fontSize="2xs"
+                                flexShrink={0}
+                              >
+                                {entry.database}
+                              </Badge>
+                              <Text
+                                fontSize="2xs"
+                                fontFamily="mono"
+                                color="fg.muted"
+                                truncate
+                              >
+                                {entry.query}
+                              </Text>
+                            </HStack>
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              flexShrink={0}
+                              onClick={(e) =>
+                                void handleCopyDbQuery(
+                                  e,
+                                  entry.database,
+                                  entry.query
+                                )
+                              }
+                            >
+                              <LuCopy size={12} />
+                            </Button>
+                          </Flex>
+                        ))}
+                      </Stack>
+                    ) : null}
                   </Stack>
 
                   <Button size="xs" variant="outline" flexShrink={0}>
