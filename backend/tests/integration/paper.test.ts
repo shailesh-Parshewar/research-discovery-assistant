@@ -1,0 +1,137 @@
+import jwt from "jsonwebtoken";
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const serviceMocks = vi.hoisted(() => ({
+  extractPaperFromUrl: vi.fn(),
+  comparePapersFromExtracted: vi.fn(),
+}));
+
+vi.mock("../../src/services/paperExtractor", () => ({
+  extractPaperFromUrl: serviceMocks.extractPaperFromUrl,
+}));
+
+vi.mock("../../src/services/paperComparison", () => ({
+  comparePapersFromExtracted: serviceMocks.comparePapersFromExtracted,
+}));
+
+import app from "../../src/app";
+
+function signTestCookie(): string {
+  const token = jwt.sign(
+    { userId: 10, email: "researcher@example.com", username: "researcher" },
+    process.env["JWT_SECRET"]!
+  );
+  return `token=${token}`;
+}
+
+describe("POST /papers/compare", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("requires authentication", async () => {
+    const res = await request(app)
+      .post("/papers/compare")
+      .send({
+        paperAUrl: "https://arxiv.org/pdf/1706.03762",
+        paperBUrl: "https://arxiv.org/html/1810.04805",
+      });
+    expect(res.status).toBe(401);
+  });
+
+  it("validates request body URLs", async () => {
+    const res = await request(app)
+      .post("/papers/compare")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        paperAUrl: "not-a-url",
+        paperBUrl: "https://arxiv.org/html/1810.04805",
+      });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Malformed request body" });
+  });
+
+  it("returns 422 when paper extraction fails", async () => {
+    serviceMocks.extractPaperFromUrl.mockRejectedValue(
+      new Error("Failed to fetch paper (404 Not Found)")
+    );
+
+    const res = await request(app)
+      .post("/papers/compare")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        paperAUrl: "https://arxiv.org/pdf/0000.00000",
+        paperBUrl: "https://arxiv.org/html/1810.04805",
+      });
+
+    expect(res.status).toBe(422);
+    expect(res.body.error).toContain("404 Not Found");
+  });
+
+  it("extracts both papers and returns structured comparison", async () => {
+    serviceMocks.extractPaperFromUrl
+      .mockResolvedValueOnce({
+        url: "https://arxiv.org/pdf/1706.03762",
+        contentType: "pdf",
+        text: "Transformer paper text",
+        truncated: false,
+      })
+      .mockResolvedValueOnce({
+        url: "https://arxiv.org/html/1810.04805",
+        contentType: "html",
+        title: "BERT",
+        text: "BERT paper text",
+        truncated: false,
+      });
+
+    serviceMocks.comparePapersFromExtracted.mockResolvedValue({
+      usedLlm: true,
+      summary: "Both papers use self-attention.",
+      paperA: {
+        title: "Attention Is All You Need",
+        keyContributions: ["Transformer"],
+        methodology: "Seq2seq",
+        strengths: ["Parallelism"],
+        limitations: ["Memory"],
+      },
+      paperB: {
+        title: "BERT",
+        keyContributions: ["MLM"],
+        methodology: "Encoder-only",
+        strengths: ["Transfer learning"],
+        limitations: ["Compute"],
+      },
+      similarities: ["Self-attention"],
+      differences: [{ aspect: "Architecture", paperA: "Enc-Dec", paperB: "Enc" }],
+      verdict: "Complementary milestones.",
+      sources: {
+        paperA: {
+          url: "https://arxiv.org/pdf/1706.03762",
+          contentType: "pdf",
+          truncated: false,
+        },
+        paperB: {
+          url: "https://arxiv.org/html/1810.04805",
+          contentType: "html",
+          truncated: false,
+        },
+      },
+    });
+
+    const res = await request(app)
+      .post("/papers/compare")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        paperAUrl: "https://arxiv.org/pdf/1706.03762",
+        paperBUrl: "https://arxiv.org/html/1810.04805",
+        focus: "Architecture",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("ok");
+    expect(res.body.data.summary).toBe("Both papers use self-attention.");
+    expect(serviceMocks.extractPaperFromUrl).toHaveBeenCalledTimes(2);
+    expect(serviceMocks.comparePapersFromExtracted).toHaveBeenCalledTimes(1);
+  });
+});

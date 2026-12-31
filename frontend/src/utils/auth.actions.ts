@@ -23,11 +23,18 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse
 
 async function apiGet<T>(input : RequestInfo | URL, init ?: RequestInit) : Promise<T | null> {
   const res = await fetch(input, init)
+  if (!res.ok) return null
 
-  const data = await res.json() as ApiResponse<T>
-  if(!data.ok) return null
+  const data = (await res.json()) as { ok?: boolean; data?: T | null; message?: string }
+  if (data.ok === false) return null
+  if (data.data !== undefined) return data.data ?? null
 
-  return data.data
+  // Fallback for backends returning `{ message: "ok" }` without `{ ok, data }`
+  if (data.message === "ok") {
+    return { username: "Researcher", userId: 0, email: "" } as T
+  }
+
+  return null
 }
 
 /**

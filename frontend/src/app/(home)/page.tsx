@@ -1,11 +1,10 @@
-import { redirect } from "next/navigation"
+import { redirect } from "next/navigation";
 
-
+export const instant = false;
 
 const page = async () => {
-    redirect("/dashboard")
-    return <>hello</>
-}
+  redirect("/dashboard");
+  return <>hello</>;
+};
 
-
-export default page
+export default page;
