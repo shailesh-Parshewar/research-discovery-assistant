@@ -1,20 +1,24 @@
 "use client";
 
+import { ErrorBanner } from "@/components/ui/error-banner";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   Box,
   Button,
-  Card,
   Checkbox,
   Field,
   Fieldset,
+  Flex,
+  Heading,
   HStack,
   Input,
-  Link,
+  Stack,
   Text,
 } from "@chakra-ui/react";
-import { FormOptions, useForm } from "@tanstack/react-form";
+import { useForm } from "@tanstack/react-form";
+import Link from "next/link";
 import { useState } from "react";
+import { LuArrowRight, LuLock, LuMail, LuUser } from "react-icons/lu";
 import z from "zod";
 
 export const SignUpSchema = z.object({
@@ -25,7 +29,7 @@ export const SignUpSchema = z.object({
     .max(20, "Username cannot exceed 20 characters")
     .regex(
       /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers, and underscores",
+      "Username can only contain letters, numbers, and underscores"
     ),
 
   email: z
@@ -45,250 +49,443 @@ export const SignUpSchema = z.object({
     .regex(/[0-9]/, "Password must contain at least one number")
     .regex(
       /[^a-zA-Z0-9]/,
-      "Password must contain at least one special character",
+      "Password must contain at least one special character"
     ),
+});
+
+export const SignInSchema = z.object({
+  username: z.string(),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .email("Please enter a valid email address")
+    .max(254, "Email cannot exceed 254 characters")
+    .transform((email) => email.toLowerCase()),
+  password: z.string().min(1, "Password is required"),
 });
 
 export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
-const handleSignIn = async (data: SignUpFormData) => {
-  console.log("form sign in");
-  const res = await fetch("/api/auth/sign-in", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+async function submitAuth(
+  mode: "sign-in" | "sign-up",
+  data: SignUpFormData
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const endpoint = mode === "sign-in" ? "/api/auth/sign-in" : "/api/auth/sign-up";
+  const payload =
+    mode === "sign-in"
+      ? { email: data.email, password: data.password }
+      : {
+          username: data.username,
+          email: data.email,
+          password: data.password,
+        };
 
-  if (res.ok) {
-    window.location.href = "/dashboard";
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      return { ok: true };
+    }
+
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+    } | null;
+
+    if (res.status === 401) {
+      return {
+        ok: false,
+        error: body?.error || "Invalid email or password. Please try again.",
+      };
+    }
+
+    if (res.status === 409) {
+      return {
+        ok: false,
+        error:
+          body?.error || "An account with this email already exists. Sign in instead.",
+      };
+    }
+
+    return {
+      ok: false,
+      error:
+        body?.error ||
+        body?.message ||
+        "Authentication failed. Please check your details and try again.",
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Unable to reach the server. Please check your connection.",
+    };
   }
-};
-
-const handleSignUp = async (data: SignUpFormData) => {
-  console.log("form sign up");
-  const res = await fetch("/api/auth/sign-up", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (res.ok) {
-    window.location.href = "/dashboard";
-  }
-};
+}
 
 const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
+  const isSignUp = mode === "sign-up";
+  const activeSchema = isSignUp ? SignUpSchema : SignInSchema;
+  const [rememberMe, setRememberMe] = useState(true);
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const form = useForm({
     defaultValues: {
       email: "",
       password: "",
-      username: mode == "sign-in" ? "registered" : "",
+      username: isSignUp ? "" : "registered",
     } as SignUpFormData,
     validators: {
-      onChange: SignUpSchema,
-      onBlur: SignUpSchema,
-      onSubmit: SignUpSchema,
+      onChange: activeSchema,
+      onBlur: activeSchema,
+      onSubmit: activeSchema,
     },
     onSubmit: async ({ value }) => {
-      console.log("form submit hit!");
-      if (mode == "sign-in") await handleSignIn(value);
-      else await handleSignUp(value);
+      setServerError(null);
+      const result = await submitAuth(mode, value);
+      if (result.ok) {
+        window.location.href = "/dashboard";
+        return;
+      }
+      setServerError(result.error);
     },
   });
 
-  const [rememberMe, setRememberMe] = useState(false);
-
   return (
-    <Card.Root minH="xl" w="sm">
-      <Card.Header>
-        <Card.Title fontSize={"2xl"} textAlign={"center"}>
-          {mode == "sign-in"
-            ? "Welcome Back"
-            : "Create Your ScholarStream Account"}
-        </Card.Title>
-      </Card.Header>
-      <Card.Body>
+    <Box
+      bg="bg.panel"
+      borderWidth="1px"
+      borderStyle="solid"
+      borderColor="border"
+      borderRadius="panel"
+      boxShadow="card"
+      p={{ base: 6, sm: 8 }}
+      w="full"
+    >
+      <Stack gap={6}>
+        {/* Mode Switcher */}
+        <Flex
+          bg="bg.subtle"
+          p={1}
+          borderRadius="control"
+          borderWidth="1px"
+          borderColor="border.subtle"
+          gap={1}
+        >
+          <Link href="/sign-in" style={{ flex: 1, display: "flex" }}>
+            <Flex
+              w="full"
+              py={2}
+              px={3}
+              borderRadius="control"
+              align="center"
+              justify="center"
+              fontSize="xs"
+              fontWeight={!isSignUp ? "semibold" : "medium"}
+              bg={!isSignUp ? "bg.panel" : "transparent"}
+              color={!isSignUp ? "fg.default" : "fg.muted"}
+              boxShadow={!isSignUp ? "card" : "none"}
+              transition="all 150ms ease"
+            >
+              Sign in
+            </Flex>
+          </Link>
+          <Link href="/sign-up" style={{ flex: 1, display: "flex" }}>
+            <Flex
+              w="full"
+              py={2}
+              px={3}
+              borderRadius="control"
+              align="center"
+              justify="center"
+              fontSize="xs"
+              fontWeight={isSignUp ? "semibold" : "medium"}
+              bg={isSignUp ? "bg.panel" : "transparent"}
+              color={isSignUp ? "fg.default" : "fg.muted"}
+              boxShadow={isSignUp ? "card" : "none"}
+              transition="all 150ms ease"
+            >
+              Create account
+            </Flex>
+          </Link>
+        </Flex>
+
+        {/* Heading */}
+        <Stack gap={1.5}>
+          <Text
+            fontSize="2xs"
+            fontWeight="semibold"
+            letterSpacing="wider"
+            textTransform="uppercase"
+            color="accent"
+          >
+            {isSignUp ? "Get started" : "Welcome back"}
+          </Text>
+          <Heading size="xl" color="fg.default" letterSpacing="tight">
+            {isSignUp ? "Create your account" : "Sign in to ScholarStream"}
+            <Box as="span" color="accent">
+              .
+            </Box>
+          </Heading>
+          <Text fontSize="sm" color="fg.muted">
+            {isSignUp
+              ? "Start discovering papers, comparing evidence, and collaborating in seconds."
+              : "Continue your literature reviews, saved collections, and shared workspaces."}
+          </Text>
+        </Stack>
+
+        {/* Server Error Banner */}
+        {serverError ? (
+          <ErrorBanner
+            title={isSignUp ? "Could not create account" : "Sign-in failed"}
+            message={serverError}
+          />
+        ) : null}
+
+        {/* Form */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             e.stopPropagation();
-
-            form.handleSubmit();
+            void form.handleSubmit();
           }}
         >
-          <form.Subscribe
-            selector={(state) => state.errors}
-            children={(errors) => (
-              <Box h={8}>
-                {errors.length > 0 ? (
-                  <Card.Root
-                    borderColor={"border.error"}
-                    rounded={"sm"}
-                    w={"full"}
-                    h={8}
-                    bgColor={"bg.error"}
-                    py={1}
-                  >
-                    <Text
-                      textAlign={"center"}
-                      color={"fg.error"}
-                      fontSize={"xs"}
-                    >
-                      Check highlighted fields before proceeding
-                    </Text>
-                  </Card.Root>
-                ) : null}{" "}
-              </Box>
-            )}
-          />
-          <Fieldset.Root gapY={2}>
-            {mode == "sign-up" ? (
-              <form.Field
-                name="username"
-                children={(field) => (
-                  <Field.Root invalid={field.state.meta.errors.length > 0}>
-                    <Field.Label>Username</Field.Label>
-                    <Input
-                      outlineColor={{ _focus: "green.focusRing" }}
-                      name="username"
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                    />
-
-                    <Box maxH={2} minH={2}>
-                      <Field.ErrorText>
-                        {field.state.meta.errors[0]?.message ??
-                          "Something bad happened"}
-                      </Field.ErrorText>
-                    </Box>
-                  </Field.Root>
-                )}
-              />
+          <Fieldset.Root gap={4}>
+            {isSignUp ? (
+              <form.Field name="username">
+                {(field) => {
+                  const showError =
+                    field.state.meta.isTouched &&
+                    field.state.meta.errors.length > 0;
+                  return (
+                    <Field.Root invalid={showError}>
+                      <Field.Label
+                        fontSize="xs"
+                        fontWeight="semibold"
+                        color="fg.default"
+                      >
+                        Username
+                      </Field.Label>
+                      <Box position="relative" w="full">
+                        <Box
+                          position="absolute"
+                          left={3}
+                          top="50%"
+                          transform="translateY(-50%)"
+                          color="fg.subtle"
+                          pointerEvents="none"
+                          zIndex={1}
+                        >
+                          <LuUser size={15} />
+                        </Box>
+                        <Input
+                          size="lg"
+                          pl={9}
+                          name="username"
+                          autoComplete="username"
+                          placeholder="e.g. maya_kapoor"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                      </Box>
+                      {showError ? (
+                        <Field.ErrorText fontSize="xs">
+                          {field.state.meta.errors[0]?.message}
+                        </Field.ErrorText>
+                      ) : (
+                        <Field.HelperText fontSize="2xs" color="fg.subtle">
+                          3–20 characters: letters, numbers, and underscores.
+                        </Field.HelperText>
+                      )}
+                    </Field.Root>
+                  );
+                }}
+              </form.Field>
             ) : null}
 
-            <form.Field
-              name="email"
-              children={(field) => (
-                <Field.Root invalid={field.state.meta.errors.length > 0}>
-                  <Field.Label>Email</Field.Label>
-                  <Input
-                    outlineColor={{ _focus: "green.focusRing" }}
-                    name="email"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <Box maxH={1} minH={1}>
-                    <Field.ErrorText>
-                      {field.state.meta.errors[0]?.message ??
-                        "Something bad happened"}
-                    </Field.ErrorText>
-                  </Box>
-                </Field.Root>
-              )}
-            />
-            <form.Field
-              name="password"
-              children={(field) => (
-                <Field.Root invalid={field.state.meta.errors.length > 0}>
-                  <Field.Label>Password</Field.Label>
-                  <PasswordInput
-                    transition={"none"}
-                    _focus={{
-                      outlineColor: "green.muted",
-                      borderColor: "green.border",
-                      outlineOffset: 2,
-                      outlineWidth: 2,
-                      borderWidth: 0.1,
-                    }}
-                    visibilityIcon={{
-                      on: <Text>Show</Text>,
-                      off: <Text>Hide</Text>,
-                    }}
-                    type="password"
-                    name="password"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <Box maxH={1} minH={1}>
-                    <Field.ErrorText>
-                      {field.state.meta.errors[0]?.message ??
-                        "Something bad happened"}
-                    </Field.ErrorText>
-                  </Box>
-                </Field.Root>
-              )}
-            />
-            <HStack
-              justifyContent={"space-between"}
-              alignItems={"center"}
-              mt={6}
-            >
-              <Checkbox.Root
-                size="sm"
-                gapX={2}
-                checked={rememberMe}
-                onCheckedChange={() => setRememberMe((prev) => !prev)}
-              >
-                <Checkbox.HiddenInput />
-                <Checkbox.Control />
-                <Checkbox.Label
-                  fontSize={"xs"}
-                  color={rememberMe ? "" : "fg.subtle"}
+            <form.Field name="email">
+              {(field) => {
+                const showError =
+                  field.state.meta.isTouched &&
+                  field.state.meta.errors.length > 0;
+                return (
+                  <Field.Root invalid={showError}>
+                    <Field.Label
+                      fontSize="xs"
+                      fontWeight="semibold"
+                      color="fg.default"
+                    >
+                      Email address
+                    </Field.Label>
+                    <Box position="relative" w="full">
+                      <Box
+                        position="absolute"
+                        left={3}
+                        top="50%"
+                        transform="translateY(-50%)"
+                        color="fg.subtle"
+                        pointerEvents="none"
+                        zIndex={1}
+                      >
+                        <LuMail size={15} />
+                      </Box>
+                      <Input
+                        size="lg"
+                        pl={9}
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        placeholder="researcher@university.edu"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </Box>
+                    {showError ? (
+                      <Field.ErrorText fontSize="xs">
+                        {field.state.meta.errors[0]?.message}
+                      </Field.ErrorText>
+                    ) : null}
+                  </Field.Root>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="password">
+              {(field) => {
+                const showError =
+                  field.state.meta.isTouched &&
+                  field.state.meta.errors.length > 0;
+                return (
+                  <Field.Root invalid={showError}>
+                    <Field.Label
+                      fontSize="xs"
+                      fontWeight="semibold"
+                      color="fg.default"
+                    >
+                      Password
+                    </Field.Label>
+                    <Box position="relative" w="full">
+                      <Box
+                        position="absolute"
+                        left={3}
+                        top="50%"
+                        transform="translateY(-50%)"
+                        color="fg.subtle"
+                        pointerEvents="none"
+                        zIndex={1}
+                      >
+                        <LuLock size={15} />
+                      </Box>
+                      <PasswordInput
+                        size="lg"
+                        pl={9}
+                        name="password"
+                        autoComplete={
+                          isSignUp ? "new-password" : "current-password"
+                        }
+                        placeholder={
+                          isSignUp ? "Create a strong password" : "Enter your password"
+                        }
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </Box>
+                    {showError ? (
+                      <Field.ErrorText fontSize="xs">
+                        {field.state.meta.errors[0]?.message}
+                      </Field.ErrorText>
+                    ) : isSignUp ? (
+                      <Field.HelperText fontSize="2xs" color="fg.subtle">
+                        At least 8 characters with uppercase, lowercase, number,
+                        and symbol.
+                      </Field.HelperText>
+                    ) : null}
+                  </Field.Root>
+                );
+              }}
+            </form.Field>
+
+            {!isSignUp ? (
+              <Flex justify="space-between" align="center" pt={1}>
+                <Checkbox.Root
+                  size="sm"
+                  gapX={2}
+                  checked={rememberMe}
+                  onCheckedChange={() => setRememberMe((prev) => !prev)}
                 >
-                  remember me
-                </Checkbox.Label>
-              </Checkbox.Root>
-              <Text fontSize={"xs"} color={"success.600"}>
-                Forgot password?
-              </Text>
-            </HStack>
+                  <Checkbox.HiddenInput />
+                  <Checkbox.Control />
+                  <Checkbox.Label
+                    fontSize="xs"
+                    color={rememberMe ? "fg.default" : "fg.muted"}
+                  >
+                    Keep me signed in
+                  </Checkbox.Label>
+                </Checkbox.Root>
+                <Text fontSize="xs" color="fg.subtle">
+                  Session lasts 7 days
+                </Text>
+              </Flex>
+            ) : null}
+
             <form.Subscribe
-              selector={(state) => [state.canSubmit, state.isSubmitting]}
+              selector={(state) => [state.isSubmitting]}
             >
-              {([canSubmit, isSubmitting]) => (
+              {([isSubmitting]) => (
                 <Button
-                  w={"full"}
+                  w="full"
                   type="submit"
-                  justifyContent={"space-between"}
+                  variant="solid"
                   size="lg"
-                  bg="primary"
-                  color="white"
-                  px={4}
-                  _hover={{ opacity: 0.9 }}
-                  disabled={!canSubmit}
+                  mt={1}
                   loading={isSubmitting}
                 >
-                  {mode == "sign-in" ? "Log in" : "Sign up"}
-                  <Text fontSize="lg" lineHeight="1">
-                    →
-                  </Text>
+                  {isSignUp ? "Create account" : "Sign in"}
+                  <LuArrowRight size={16} />
                 </Button>
               )}
             </form.Subscribe>
           </Fieldset.Root>
         </form>
-        <HStack justify="center" flexWrap="wrap" gap={1}>
-          <Text fontSize="sm" color="fg.muted">
-            {mode == "sign-in"
-              ? "New to ScholarStream?"
-              : "Already have an account?"}
-          </Text>
 
-          <Link
-            href={mode == "sign-up" ? "sign-in" : "sign-up"}
-            color="success.500"
-            fontSize="sm"
-            fontWeight="medium"
-          >
-            {mode == "sign-in" ? "Create an account" : "Sign in"}
-          </Link>
-        </HStack>
-      </Card.Body>
-    </Card.Root>
+        {/* Bottom Toggle Link */}
+        <Box
+          pt={4}
+          borderTopWidth="1px"
+          borderColor="border.subtle"
+          textAlign="center"
+        >
+          <HStack justify="center" gap={1.5} flexWrap="wrap">
+            <Text fontSize="xs" color="fg.muted">
+              {isSignUp
+                ? "Already have an account?"
+                : "New to ScholarStream?"}
+            </Text>
+            <Link href={isSignUp ? "/sign-in" : "/sign-up"}>
+              <Text
+                as="span"
+                fontSize="xs"
+                fontWeight="semibold"
+                color="accent"
+                _hover={{ textDecoration: "underline" }}
+              >
+                {isSignUp ? "Sign in" : "Create an account"}
+              </Text>
+            </Link>
+          </HStack>
+        </Box>
+      </Stack>
+    </Box>
   );
 };
 
