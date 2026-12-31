@@ -49,6 +49,8 @@ export const searchPapersSchema = z
     openAccessOnly: z.boolean().optional(),
     fromYear: z.number().int().min(1000).max(3000).optional(),
     toYear: z.number().int().min(1000).max(3000).optional(),
+    searchMode: z.enum(["semantic", "keyword"]).optional(),
+    workspaceId: z.number().int().positive().optional(),
   })
   .refine(
     (data) =>
@@ -74,6 +76,79 @@ export const comparePapersSchema = z.object({
   focus: z.string().trim().max(500).optional(),
 });
 
+export const addWorkspacePaperSchema = z.object({
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+  doi: z.string().trim().max(255).nullable().optional(),
+  authors: z.array(z.string().trim()).optional().default([]),
+  publicationYear: z.number().int().min(1000).max(3000).nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  abstract: z.string().trim().nullable().optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const stageCitationSchema = z.object({
+  title: z.string().trim().min(1, "Citation title is required").max(500),
+  quotedText: z
+    .string()
+    .trim()
+    .min(1, "Citation text or reference note is required")
+    .max(5000),
+  paperUrl: z.string().trim().url().nullable().optional(),
+  paperId: z.number().int().positive().optional(),
+});
+
+export const inviteMembersSchema = z.object({
+  inviteEmails: z
+    .array(z.string().trim().email("Valid email address is required"))
+    .min(1, "At least one email is required")
+    .max(20),
+  role: z.enum(["viewer", "researcher"]).optional().default("viewer"),
+});
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(["viewer", "researcher"]),
+});
+
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
+
+export const bookmarkPaperSchema = z.object({
+  externalId: z.string().trim().optional(),
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+  doi: z.string().trim().max(255).nullable().optional(),
+  authors: z.array(z.string().trim()).optional().default([]),
+  publicationYear: z.number().int().min(1000).max(3000).nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  abstract: z.string().trim().nullable().optional(),
+});
+
+export const updateProfileSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(2, "Username must be at least 2 characters")
+    .max(50, "Username must be at most 50 characters"),
+});
+
+export const paperRelevanceSchema = z.object({
+  query: z.string().trim().min(1, "Search query is required").max(500),
+  doi: z.string().trim().max(255).nullable().optional(),
+  title: z.string().trim().min(1, "Paper title is required").max(500),
+  abstract: z.string().trim().nullable().optional(),
+  venue: z.string().trim().max(300).nullable().optional(),
+  url: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.string().trim().url().nullable().optional(),
+});
+
+export type PaperRelevanceInput = z.infer<typeof paperRelevanceSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type BookmarkPaperInput = z.infer<typeof bookmarkPaperSchema>;
+export type InviteMembersInput = z.infer<typeof inviteMembersSchema>;
+export type AddWorkspacePaperInput = z.infer<typeof addWorkspacePaperSchema>;
+export type StageCitationInput = z.infer<typeof stageCitationSchema>;
 export type ComparePapersInput = z.infer<typeof comparePapersSchema>;
 export type SearchPapersInput = z.infer<typeof searchPapersSchema>;
 export type createWorkspaceSchemaType = z.infer<typeof createWorkspaceSchema> 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  addWorkspacePaperSchema,
   comparePapersSchema,
   createWorkspaceSchema,
   searchPapersSchema,
   signInSchema,
   signUpSchema,
+  stageCitationSchema,
 } from "../../src/middleware/schema";
 
 describe("auth and workspace schemas", () => {
@@ -121,6 +123,34 @@ describe("comparePapersSchema", () => {
       comparePapersSchema.safeParse({
         paperAUrl: "ftp://example.com/a.pdf",
         paperBUrl: "https://example.com/b.pdf",
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe("workspace paper and citation schemas", () => {
+  it("validates addWorkspacePaperSchema and stageCitationSchema", () => {
+    expect(
+      addWorkspacePaperSchema.safeParse({
+        title: "Attention Is All You Need",
+        url: "https://arxiv.org/abs/1706.03762",
+        authors: ["Vaswani"],
+        publicationYear: 2017,
+      }).success
+    ).toBe(true);
+
+    expect(
+      stageCitationSchema.safeParse({
+        title: "Attention Is All You Need",
+        quotedText: "Reference link: https://arxiv.org/abs/1706.03762",
+        paperUrl: "https://arxiv.org/abs/1706.03762",
+      }).success
+    ).toBe(true);
+
+    expect(
+      stageCitationSchema.safeParse({
+        title: "   ",
+        quotedText: "Missing title",
       }).success
     ).toBe(false);
   });

@@ -107,6 +107,18 @@ describe("searchAllDatabases", () => {
       abstract: "Recovered abstract from arXiv",
       pdfUrl: "https://arxiv.org/pdf/1234",
       citationCount: 42,
+      databaseQueries: [
+        {
+          database: "openalex",
+          query: "graph networks",
+          originalQuery: "graph networks",
+        },
+        {
+          database: "arxiv",
+          query: "all:graph AND all:networks",
+          originalQuery: "graph networks",
+        },
+      ],
     });
 
     expect(res.sources).toEqual([

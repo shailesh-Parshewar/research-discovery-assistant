@@ -5,11 +5,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dbMocks = vi.hoisted(() => ({
   userFirst: vi.fn(),
   workspaceFirst: vi.fn(),
+  workspaceUniqueFirst: vi.fn(),
+  workspaceMemberFirst: vi.fn(),
   workspaceMemberAll: vi.fn(),
+  workspaceMemberWithUserAll: vi.fn(),
+  workspacePaperAll: vi.fn(),
+  stagedCitationAll: vi.fn(),
   txWorkspaceCreate: vi.fn(),
   txWorkspaceMemberCreate: vi.fn(),
   txWorkspaceInviteCreate: vi.fn(),
+  workspaceInviteUniqueFirst: vi.fn(),
+  workspaceInviteAll: vi.fn(),
+  workspaceInviteUpdate: vi.fn(),
   txNotificationCreate: vi.fn(),
+  txPaperUniqueFirst: vi.fn(),
+  txPaperCreate: vi.fn(),
+  txWorkspacePaperFirst: vi.fn(),
+  txWorkspacePaperCreate: vi.fn(),
+  txStagedCitationCreate: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -22,12 +35,37 @@ vi.mock("../../src/prisma/db", () => ({
         },
         Workspace: {
           where: () => ({ first: dbMocks.workspaceFirst }),
+          whereUnique: () => ({ first: dbMocks.workspaceUniqueFirst }),
         },
         WorkspaceMember: {
           where: () => ({
+            first: dbMocks.workspaceMemberFirst,
             select: () => ({
               include: () => ({ all: dbMocks.workspaceMemberAll }),
             }),
+            include: () => ({ all: dbMocks.workspaceMemberWithUserAll }),
+          }),
+        },
+        Paper: {
+          whereUnique: () => ({ first: dbMocks.txPaperUniqueFirst }),
+          create: dbMocks.txPaperCreate,
+        },
+        WorkspacePaper: {
+          where: () => ({
+            first: dbMocks.txWorkspacePaperFirst,
+            include: () => ({ all: dbMocks.workspacePaperAll }),
+          }),
+        },
+        StagedCitation: {
+          where: () => ({
+            orderBy: () => ({ all: dbMocks.stagedCitationAll }),
+          }),
+        },
+        WorkspaceInvite: {
+          where: () => ({ all: dbMocks.workspaceInviteAll }),
+          whereUnique: () => ({
+            first: dbMocks.workspaceInviteUniqueFirst,
+            update: dbMocks.workspaceInviteUpdate,
           }),
         },
         SearchHistory: {
@@ -44,6 +82,15 @@ vi.mock("../../src/prisma/db", () => ({
             WorkspaceMember: { create: typeof dbMocks.txWorkspaceMemberCreate };
             WorkspaceInvite: { create: typeof dbMocks.txWorkspaceInviteCreate };
             Notification: { create: typeof dbMocks.txNotificationCreate };
+            Paper: {
+              whereUnique: () => { first: typeof dbMocks.txPaperUniqueFirst };
+              create: typeof dbMocks.txPaperCreate;
+            };
+            WorkspacePaper: {
+              where: () => { first: typeof dbMocks.txWorkspacePaperFirst };
+              create: typeof dbMocks.txWorkspacePaperCreate;
+            };
+            StagedCitation: { create: typeof dbMocks.txStagedCitationCreate };
           };
         };
       }) => Promise<unknown>
@@ -53,9 +100,24 @@ vi.mock("../../src/prisma/db", () => ({
           public: {
             User: { whereUnique: () => ({ first: dbMocks.userFirst }) },
             Workspace: { create: dbMocks.txWorkspaceCreate },
-            WorkspaceMember: { create: dbMocks.txWorkspaceMemberCreate },
-            WorkspaceInvite: { create: dbMocks.txWorkspaceInviteCreate },
+            WorkspaceMember: {
+              where: () => ({ first: dbMocks.workspaceMemberFirst }),
+              create: dbMocks.txWorkspaceMemberCreate,
+            },
+            WorkspaceInvite: {
+              create: dbMocks.txWorkspaceInviteCreate,
+              whereUnique: () => ({ update: dbMocks.workspaceInviteUpdate }),
+            },
             Notification: { create: dbMocks.txNotificationCreate },
+            Paper: {
+              whereUnique: () => ({ first: dbMocks.txPaperUniqueFirst }),
+              create: dbMocks.txPaperCreate,
+            },
+            WorkspacePaper: {
+              where: () => ({ first: dbMocks.txWorkspacePaperFirst }),
+              create: dbMocks.txWorkspacePaperCreate,
+            },
+            StagedCitation: { create: dbMocks.txStagedCitationCreate },
           },
         },
       }),
@@ -169,5 +231,173 @@ describe("/workspace endpoints", () => {
         status: "unread",
       })
     );
+  });
+
+  it("GET /workspaces/:id returns workspace details for a member or 404 otherwise", async () => {
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce(null);
+    const missing = await request(app)
+      .get("/workspaces/5")
+      .set("Cookie", [signTestCookie()]);
+    expect(missing.status).toBe(404);
+
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce({ role: "owner", userId: 10 });
+    dbMocks.workspaceUniqueFirst.mockResolvedValueOnce({
+      id: 5,
+      name: "Quantum Lab",
+      ownerId: 10,
+    });
+    dbMocks.workspaceMemberWithUserAll.mockResolvedValueOnce([
+      { id: 1, userId: 10, role: "owner", user: { username: "researcher", email: "researcher@example.com" } },
+    ]);
+    dbMocks.workspacePaperAll.mockResolvedValueOnce([]);
+    dbMocks.stagedCitationAll.mockResolvedValueOnce([
+      { id: 2, workspaceId: 5, title: "Paper A", quotedText: "Reference link", paperUrl: "https://a.pdf" },
+    ]);
+
+    const res = await request(app)
+      .get("/workspaces/5")
+      .set("Cookie", [signTestCookie()]);
+    expect(res.status).toBe(200);
+    expect(res.body.data.name).toBe("Quantum Lab");
+    expect(res.body.data.citations).toHaveLength(1);
+  });
+
+  it("POST /workspaces/:id/citations enforces role permissions and creates citation", async () => {
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce({ role: "viewer", userId: 10 });
+    const forbidden = await request(app)
+      .post("/workspaces/5/citations")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        title: "Paper A",
+        quotedText: "Reference link: https://arxiv.org/abs/1706.03762",
+        paperUrl: "https://arxiv.org/abs/1706.03762",
+      });
+    expect(forbidden.status).toBe(403);
+
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce({ role: "researcher", userId: 10 });
+    dbMocks.txPaperCreate.mockResolvedValueOnce({ id: 77, title: "Paper A" });
+    dbMocks.txStagedCitationCreate.mockResolvedValueOnce({
+      id: 12,
+      workspaceId: 5,
+      paperId: 77,
+      userId: 10,
+      title: "Paper A",
+      quotedText: "Reference link: https://arxiv.org/abs/1706.03762",
+      paperUrl: "https://arxiv.org/abs/1706.03762",
+    });
+
+    const ok = await request(app)
+      .post("/workspaces/5/citations")
+      .set("Cookie", [signTestCookie()])
+      .send({
+        title: "Paper A",
+        quotedText: "Reference link: https://arxiv.org/abs/1706.03762",
+        paperUrl: "https://arxiv.org/abs/1706.03762",
+      });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.id).toBe(12);
+    expect(dbMocks.txStagedCitationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: 5,
+        paperId: 77,
+        userId: 10,
+      })
+    );
+  });
+
+  it("GET /workspaces/invitations and POST /workspaces/invitations/:token/accept|decline work with ownership checks", async () => {
+    dbMocks.workspaceInviteAll.mockResolvedValueOnce([
+      {
+        id: 3,
+        workspaceId: 5,
+        invitedById: 1,
+        invitedEmail: "researcher@example.com",
+        token: "tok-123",
+        role: "viewer",
+        status: "pending",
+      },
+    ]);
+
+    const listRes = await request(app)
+      .get("/workspaces/invitations")
+      .set("Cookie", [signTestCookie()]);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data).toHaveLength(1);
+
+    dbMocks.workspaceInviteUniqueFirst.mockResolvedValueOnce({
+      id: 3,
+      workspaceId: 5,
+      invitedById: 1,
+      invitedEmail: "someone-else@example.com",
+      token: "tok-123",
+      role: "viewer",
+      status: "pending",
+    });
+
+    const wrongUserRes = await request(app)
+      .post("/workspaces/invitations/tok-123/accept")
+      .set("Cookie", [signTestCookie()]);
+    expect(wrongUserRes.status).toBe(403);
+
+    dbMocks.workspaceInviteUniqueFirst.mockResolvedValueOnce({
+      id: 3,
+      workspaceId: 5,
+      invitedById: 1,
+      invitedEmail: "researcher@example.com",
+      token: "tok-123",
+      role: "viewer",
+      status: "pending",
+    });
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce(null);
+    dbMocks.workspaceInviteUpdate.mockResolvedValueOnce({ id: 3, status: "accepted" });
+    dbMocks.txWorkspaceMemberCreate.mockResolvedValueOnce({ id: 9, role: "viewer" });
+    dbMocks.txNotificationCreate.mockResolvedValueOnce({ id: 20 });
+
+    const acceptRes = await request(app)
+      .post("/workspaces/invitations/tok-123/accept")
+      .set("Cookie", [signTestCookie()]);
+    expect(acceptRes.status).toBe(200);
+    expect(acceptRes.body.data).toEqual({
+      workspaceId: 5,
+      role: "viewer",
+      status: "accepted",
+    });
+    expect(dbMocks.txWorkspaceMemberCreate).toHaveBeenCalledWith({
+      userId: 10,
+      role: "viewer",
+      workSpaceId: 5,
+    });
+
+    dbMocks.workspaceInviteUniqueFirst.mockResolvedValueOnce({
+      id: 4,
+      workspaceId: 6,
+      invitedById: 1,
+      invitedEmail: "researcher@example.com",
+      token: "tok-456",
+      role: "viewer",
+      status: "pending",
+    });
+    dbMocks.workspaceInviteUpdate.mockResolvedValueOnce({ id: 4, status: "declined" });
+
+    const declineRes = await request(app)
+      .post("/workspaces/invitations/tok-456/decline")
+      .set("Cookie", [signTestCookie()]);
+    expect(declineRes.status).toBe(200);
+    expect(declineRes.body.data).toEqual({
+      workspaceId: 6,
+      status: "declined",
+    });
+  });
+
+  it("POST /workspaces/:id/invite requires owner role and invites new emails", async () => {
+    dbMocks.workspaceMemberFirst.mockResolvedValueOnce({
+      role: "researcher",
+      userId: 10,
+    });
+    const forbidden = await request(app)
+      .post("/workspaces/5/invite")
+      .set("Cookie", [signTestCookie()])
+      .send({ inviteEmails: ["new@example.com"] });
+    expect(forbidden.status).toBe(403);
   });
 });

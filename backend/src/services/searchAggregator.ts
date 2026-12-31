@@ -24,6 +24,7 @@ import {
   type AggregatedSearchResponse,
   type DatabaseSearchResult,
   type NormalizedPaper,
+  type PaperDatabaseQueryRef,
   type PaperSearchParams,
   type ResearchDatabaseId,
 } from "./types";
@@ -67,10 +68,32 @@ function dedupeKey(paper: NormalizedPaper): string {
   return `title:${normalizedTitle}`;
 }
 
+function mergeDatabaseQueries(
+  existing?: PaperDatabaseQueryRef[],
+  incoming?: PaperDatabaseQueryRef[]
+): PaperDatabaseQueryRef[] | undefined {
+  const combined = [...(existing ?? []), ...(incoming ?? [])];
+  if (combined.length === 0) return undefined;
+
+  const seen = new Set<string>();
+  const result: PaperDatabaseQueryRef[] = [];
+  for (const item of combined) {
+    const key = `${item.database}::${item.query.trim().toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
 function mergePaper(
   existing: NormalizedPaper,
   incoming: NormalizedPaper
 ): NormalizedPaper {
+  const mergedQueries = mergeDatabaseQueries(
+    existing.databaseQueries,
+    incoming.databaseQueries
+  );
   return {
     ...existing,
     doi: existing.doi ?? incoming.doi,
@@ -82,6 +105,7 @@ function mergePaper(
     pdfUrl: existing.pdfUrl ?? incoming.pdfUrl,
     citationCount: existing.citationCount ?? incoming.citationCount,
     openAccess: existing.openAccess || incoming.openAccess,
+    ...(mergedQueries ? { databaseQueries: mergedQueries } : {}),
   };
 }
 
@@ -121,11 +145,25 @@ export async function searchAllDatabases(
   const deduped = new Map<string, NormalizedPaper>();
   for (const result of settled) {
     if (result.status !== "ok") continue;
+    const executedQuery = queryByDatabase.get(result.database) ?? params.query;
     for (const paper of result.papers) {
       if (params.openAccessOnly && !paper.openAccess) continue;
-      const key = dedupeKey(paper);
+      const paperWithQuery: NormalizedPaper = {
+        ...paper,
+        databaseQueries: mergeDatabaseQueries(paper.databaseQueries, [
+          {
+            database: result.database,
+            query: executedQuery,
+            originalQuery: params.query,
+          },
+        ]),
+      };
+      const key = dedupeKey(paperWithQuery);
       const prev = deduped.get(key);
-      deduped.set(key, prev ? mergePaper(prev, paper) : paper);
+      deduped.set(
+        key,
+        prev ? mergePaper(prev, paperWithQuery) : paperWithQuery
+      );
     }
   }
 
