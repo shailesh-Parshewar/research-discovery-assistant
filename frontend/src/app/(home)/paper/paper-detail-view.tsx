@@ -39,6 +39,7 @@ import {
   LuBookmark,
   LuBookOpen,
   LuCopy,
+  LuDatabase,
   LuFolderPlus,
   LuSlidersVertical,
   LuSparkles,
@@ -105,6 +106,21 @@ export function PaperDetailView({
           setSourcePage(cachedState?.sourcePage ?? null);
           setMatchedQuery(cachedState?.query ?? null);
           setIsLoading(false);
+        }
+        // Hydrate saved database queries from backend when missing on cached card
+        if (
+          (!cached.databaseQueries || cached.databaseQueries.length === 0) &&
+          (cached.id || cached.doi)
+        ) {
+          const fetched = await lookupPaperApi({
+            id: cached.id ?? null,
+            doi: cached.doi,
+          });
+          if (active && fetched?.databaseQueries?.length) {
+            setPaper((prev) =>
+              prev ? { ...prev, databaseQueries: fetched.databaseQueries } : prev
+            );
+          }
         }
         return;
       }
@@ -222,6 +238,22 @@ export function PaperDetailView({
       toaster.create({
         type: "error",
         title: "Could not copy citation",
+      });
+    }
+  };
+
+  const handleCopyDatabaseQuery = async (database: string, query: string) => {
+    try {
+      await navigator.clipboard.writeText(query);
+      toaster.create({
+        type: "success",
+        title: `${database} query copied`,
+        description: "Paste directly into that database's search.",
+      });
+    } catch {
+      toaster.create({
+        type: "error",
+        title: "Could not copy query",
       });
     }
   };
@@ -605,6 +637,117 @@ export function PaperDetailView({
                   {formatPaperCitation(paper, citationStyle)}
                 </Text>
               </Box>
+            </Box>
+
+            <Box
+              layerStyle="surface"
+              bg="bg.panel"
+              p={6}
+              borderWidth="1px"
+              borderStyle="solid"
+              borderColor="border"
+            >
+              <HStack gap={2} mb={1}>
+                <Box color="accent">
+                  <LuDatabase size={16} />
+                </Box>
+                <Heading size="sm" color="fg.default">
+                  Reproducible Database Queries
+                </Heading>
+              </HStack>
+              <Text fontSize="xs" color="fg.muted" mb={3.5}>
+                Copy any native database query below to reproduce finding this
+                paper directly in its source database.
+              </Text>
+
+              {paper.databaseQueries && paper.databaseQueries.length > 0 ? (
+                <Stack gap={2.5}>
+                  {paper.databaseQueries.map((entry, idx) => (
+                    <Box
+                      key={`${entry.database}-${entry.query}-${idx}`}
+                      p={3.5}
+                      borderRadius="control"
+                      bg="bg.canvas"
+                      borderWidth="1px"
+                      borderColor="border.subtle"
+                    >
+                      <Flex
+                        justify="space-between"
+                        align={{ base: "start", sm: "center" }}
+                        direction={{ base: "column", sm: "row" }}
+                        gap={2}
+                        mb={2}
+                      >
+                        <HStack gap={2} flexWrap="wrap">
+                          <Badge
+                            bg="info.subtle"
+                            color="info"
+                            borderWidth="1px"
+                            borderColor="border"
+                            borderRadius="control"
+                            px={2}
+                            py={0.5}
+                            fontSize="2xs"
+                            fontWeight="semibold"
+                          >
+                            {entry.database}
+                          </Badge>
+                          {entry.workspaceName ? (
+                            <Badge
+                              bg="accent.subtle"
+                              color="accent"
+                              borderRadius="control"
+                              px={2}
+                              py={0.5}
+                              fontSize="2xs"
+                            >
+                              {entry.workspaceName}
+                            </Badge>
+                          ) : null}
+                        </HStack>
+
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() =>
+                            void handleCopyDatabaseQuery(
+                              entry.database,
+                              entry.query
+                            )
+                          }
+                        >
+                          <LuCopy size={12} />
+                          Copy query
+                        </Button>
+                      </Flex>
+
+                      <Text
+                        fontSize="xs"
+                        fontFamily="mono"
+                        color="fg.default"
+                        whiteSpace="pre-wrap"
+                        wordBreak="break-word"
+                      >
+                        {entry.query}
+                      </Text>
+
+                      {entry.originalQuery ? (
+                        <Text fontSize="2xs" color="fg.subtle" mt={1.5}>
+                          From search:{" "}
+                          <Text as="span" fontWeight="medium" color="fg.muted">
+                            &ldquo;{entry.originalQuery}&rdquo;
+                          </Text>
+                        </Text>
+                      ) : null}
+                    </Box>
+                  ))}
+                </Stack>
+              ) : (
+                <Text fontSize="xs" color="fg.subtle">
+                  No saved database queries are linked to this paper yet. Run a
+                  search in Search &amp; Discovery to record its source query.
+                </Text>
+              )}
             </Box>
           </Stack>
 
