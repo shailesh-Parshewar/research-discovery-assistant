@@ -6,6 +6,7 @@ const serviceMocks = vi.hoisted(() => ({
   extractPaperFromUrl: vi.fn(),
   comparePapersFromExtracted: vi.fn(),
   explainPaperRelevance: vi.fn(),
+  getDatabaseQueriesForPaperIds: vi.fn(),
   paperFirst: vi.fn(),
   paperCreate: vi.fn(),
   paperRelevanceFirst: vi.fn(),
@@ -80,6 +81,10 @@ vi.mock("../../src/services/paperComparison", () => ({
 
 vi.mock("../../src/services/paperRelevance", () => ({
   explainPaperRelevance: serviceMocks.explainPaperRelevance,
+}));
+
+vi.mock("../../src/services/paperIndex", () => ({
+  getDatabaseQueriesForPaperIds: serviceMocks.getDatabaseQueriesForPaperIds,
 }));
 
 import app from "../../src/app";
@@ -202,7 +207,7 @@ describe("POST /papers/compare", () => {
     expect(serviceMocks.comparePapersFromExtracted).toHaveBeenCalledTimes(1);
   });
 
-  it("GET /papers/lookup returns normalized paper by id or doi", async () => {
+  it("GET /papers/lookup returns normalized paper by id or doi with saved databaseQueries", async () => {
     serviceMocks.paperFirst.mockResolvedValueOnce({
       id: 12,
       doi: "10.1000/test",
@@ -213,6 +218,22 @@ describe("POST /papers/compare", () => {
       venue: "ICML",
       pdfUrl: "https://example.com/paper.pdf",
     });
+    serviceMocks.getDatabaseQueriesForPaperIds.mockResolvedValueOnce(
+      new Map([
+        [
+          12,
+          [
+            {
+              database: "arxiv",
+              query: "all:paper AND all:title",
+              originalQuery: "paper title",
+              workspaceId: null,
+              workspaceName: null,
+            },
+          ],
+        ],
+      ])
+    );
 
     const res = await request(app)
       .get("/papers/lookup?id=12")
@@ -221,6 +242,15 @@ describe("POST /papers/compare", () => {
     expect(res.status).toBe(200);
     expect(res.body.data.title).toBe("Paper Title");
     expect(res.body.data.abstract).toBe("Detailed abstract.");
+    expect(res.body.data.databaseQueries).toEqual([
+      {
+        database: "arxiv",
+        query: "all:paper AND all:title",
+        originalQuery: "paper title",
+        workspaceId: null,
+        workspaceName: null,
+      },
+    ]);
   });
 
   it("POST /papers/relevance returns cached explanation when present and generates + persists on miss", async () => {

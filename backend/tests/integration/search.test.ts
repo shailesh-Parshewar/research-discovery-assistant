@@ -7,9 +7,14 @@ const mocks = vi.hoisted(() => ({
   searchAllDatabases: vi.fn(),
   searchHistoryCreate: vi.fn(),
   searchHistoryAll: vi.fn(),
+  workspaceFirst: vi.fn(),
+  workspaceMemberFirst: vi.fn(),
   embedText: vi.fn(),
   searchIndexedPapers: vi.fn(),
   indexAndScorePapers: vi.fn(),
+  savePaperDatabaseQueries: vi.fn(),
+  getDatabaseQueriesForPaperIds: vi.fn(),
+  getDatabaseQueriesForSearchHistoryIds: vi.fn(),
 }));
 
 vi.mock("../../src/prisma/db", () => ({
@@ -22,9 +27,11 @@ vi.mock("../../src/prisma/db", () => ({
         },
         Workspace: {
           where: () => ({ first: vi.fn() }),
+          whereUnique: () => ({ first: mocks.workspaceFirst }),
         },
         WorkspaceMember: {
           where: () => ({
+            first: mocks.workspaceMemberFirst,
             select: () => ({ include: () => ({ all: vi.fn() }) }),
           }),
         },
@@ -36,6 +43,7 @@ vi.mock("../../src/prisma/db", () => ({
             }),
           }),
         },
+        PaperDatabaseQuery: {},
       },
     },
     transaction: vi.fn(),
@@ -57,6 +65,10 @@ vi.mock("../../src/services/embeddings", () => ({
 vi.mock("../../src/services/paperIndex", () => ({
   searchIndexedPapers: mocks.searchIndexedPapers,
   indexAndScorePapers: mocks.indexAndScorePapers,
+  savePaperDatabaseQueries: mocks.savePaperDatabaseQueries,
+  getDatabaseQueriesForPaperIds: mocks.getDatabaseQueriesForPaperIds,
+  getDatabaseQueriesForSearchHistoryIds:
+    mocks.getDatabaseQueriesForSearchHistoryIds,
 }));
 
 import app from "../../src/app";
@@ -75,6 +87,11 @@ describe("POST /search", () => {
     mocks.embedText.mockResolvedValue(null);
     mocks.searchIndexedPapers.mockResolvedValue([]);
     mocks.indexAndScorePapers.mockImplementation(async (papers) => papers);
+    mocks.savePaperDatabaseQueries.mockResolvedValue(0);
+    mocks.getDatabaseQueriesForPaperIds.mockResolvedValue(new Map());
+    mocks.getDatabaseQueriesForSearchHistoryIds.mockResolvedValue(new Map());
+    mocks.workspaceFirst.mockResolvedValue(null);
+    mocks.workspaceMemberFirst.mockResolvedValue(null);
   });
 
   it("returns 401 when unauthenticated", async () => {
@@ -193,8 +210,18 @@ describe("POST /search", () => {
         limit: 5,
         openAccessOnly: true,
         fromYear: 2022,
+        databaseQueries: [
+          {
+            database: "openalex",
+            query: "graph neural networks protein ligand binding",
+          },
+        ],
       },
       resultCount: 1,
+    });
+    expect(mocks.savePaperDatabaseQueries).toHaveBeenCalledWith({
+      searchHistoryId: 1,
+      papers: fakeResult.papers,
     });
   });
 
@@ -322,17 +349,37 @@ describe("POST /search", () => {
     });
   });
 
-  it("GET /search/history returns recent queries for authenticated user", async () => {
+  it("GET /search/history returns recent queries with databaseQueries and workspaceName", async () => {
     mocks.searchHistoryAll.mockResolvedValueOnce([
       {
         id: 1,
         userId: 5,
+        workspaceId: 7,
         queryText: "retrieval augmented generation",
-        filtersJson: { searchMode: "semantic" },
+        filtersJson: {
+          searchMode: "semantic",
+          databaseQueries: [
+            { database: "arxiv", query: "all:RAG AND all:LLM" },
+          ],
+        },
         resultCount: 8,
         createdAt: new Date("2026-12-25T10:00:00.000Z"),
       },
     ]);
+    mocks.getDatabaseQueriesForSearchHistoryIds.mockResolvedValueOnce(
+      new Map([
+        [
+          1,
+          [
+            {
+              database: "openalex",
+              query: "retrieval augmented generation LLM",
+            },
+          ],
+        ],
+      ])
+    );
+    mocks.workspaceFirst.mockResolvedValueOnce({ id: 7, name: "RAG Lab" });
 
     const res = await request(app)
       .get("/search/history?limit=10")
@@ -341,5 +388,25 @@ describe("POST /search", () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0]?.queryText).toBe("retrieval augmented generation");
+    expect(res.body.data[0]?.workspaceName).toBe("RAG Lab");
+    expect(res.body.data[0]?.databaseQueries).toEqual([
+      {
+        database: "openalex",
+        query: "retrieval augmented generation LLM",
+      },
+      { database: "arxiv", query: "all:RAG AND all:LLM" },
+    ]);
+  });
+
+  it("rejects search scoped to a workspace the user is not a member of", async () => {
+    mocks.workspaceMemberFirst.mockResolvedValueOnce(null);
+
+    const res = await request(app)
+      .post("/search")
+      .set("Cookie", [signTestCookie()])
+      .send({ query: "graph neural networks", workspaceId: 99 });
+
+    expect(res.status).toBe(403);
+    expect(mocks.searchAllDatabases).not.toHaveBeenCalled();
   });
 });

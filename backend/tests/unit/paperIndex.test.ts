@@ -25,8 +25,10 @@ vi.mock("../../src/services/embeddings", async (importOriginal) => {
 
 import {
   cosineSimilarity,
+  getDatabaseQueriesForPaperIds,
   indexAndScorePapers,
   indexPapersInDb,
+  savePaperDatabaseQueries,
   searchIndexedPapers,
 } from "../../src/services/paperIndex";
 
@@ -87,7 +89,7 @@ describe("paperIndex", () => {
 
   it("indexPapersInDb computes embeddings and upserts into Paper", async () => {
     embedMocks.embedBatch.mockResolvedValue([[0.25, 0.75]]);
-    pgMocks.query.mockResolvedValue({ rowCount: 1 });
+    pgMocks.query.mockResolvedValue({ rows: [{ id: 10 }], rowCount: 1 });
 
     const count = await indexPapersInDb([
       {
@@ -113,7 +115,9 @@ describe("paperIndex", () => {
 
   it("indexAndScorePapers attaches semantic relevanceScore and indexes papers", async () => {
     embedMocks.embedBatch.mockResolvedValue([[1, 0], [0, 1]]);
-    pgMocks.query.mockResolvedValue({ rowCount: 1 });
+    pgMocks.query
+      .mockResolvedValueOnce({ rows: [{ id: 11 }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: 12 }], rowCount: 1 });
 
     const scored = await indexAndScorePapers(
       [
@@ -153,9 +157,65 @@ describe("paperIndex", () => {
       }
     );
 
+    expect(scored[0]?.id).toBe(11);
+    expect(scored[1]?.id).toBe(12);
     expect(scored[0]?.relevanceScore).toBe(100);
     expect(scored[1]?.relevanceScore).toBe(0);
     expect(cosineSimilarity([1, 0], [1, 0])).toBe(1);
     expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
+  });
+
+  it("savePaperDatabaseQueries and getDatabaseQueriesForPaperIds persist and hydrate query provenance", async () => {
+    pgMocks.query.mockResolvedValueOnce({ rowCount: 2 });
+    const inserted = await savePaperDatabaseQueries({
+      searchHistoryId: 42,
+      papers: [
+        {
+          id: 11,
+          source: "openalex",
+          externalId: "W1",
+          doi: "10.1000/a",
+          title: "Paper A",
+          abstract: null,
+          authors: [],
+          publicationYear: 2024,
+          venue: null,
+          url: null,
+          pdfUrl: null,
+          citationCount: null,
+          openAccess: false,
+          databaseQueries: [
+            { database: "openalex", query: "graph neural networks" },
+            { database: "arxiv", query: "all:gnn" },
+          ],
+        },
+      ],
+    });
+    expect(inserted).toBe(2);
+
+    pgMocks.query.mockResolvedValueOnce({
+      rows: [
+        {
+          paperId: 11,
+          database: "arxiv",
+          queryText: "all:gnn",
+          createdAt: new Date("2026-12-31T10:00:00.000Z"),
+          originalQuery: "GNNs for drug discovery",
+          workspaceId: 3,
+          workspaceName: "BioAI Lab",
+        },
+      ],
+    });
+    const map = await getDatabaseQueriesForPaperIds([11], 3);
+    expect(map.get(11)).toEqual([
+      {
+        database: "arxiv",
+        query: "all:gnn",
+        originalQuery: "GNNs for drug discovery",
+        workspaceId: 3,
+        workspaceName: "BioAI Lab",
+        createdAt: "2026-12-31T10:00:00.000Z",
+      },
+    ]);
   });
 });
