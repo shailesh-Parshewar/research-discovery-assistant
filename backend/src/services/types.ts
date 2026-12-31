@@ -40,7 +40,17 @@ export interface PaperSearchParams {
   toYear?: number | undefined;
 }
 
+export interface PaperDatabaseQueryRef {
+  database: ResearchDatabaseId;
+  query: string;
+  originalQuery?: string | undefined;
+  workspaceId?: number | null | undefined;
+  workspaceName?: string | null | undefined;
+  createdAt?: string | undefined;
+}
+
 export interface NormalizedPaper {
+  id?: number | undefined;
   source: ResearchDatabaseId;
   externalId: string;
   doi: string | null;
@@ -54,6 +64,7 @@ export interface NormalizedPaper {
   citationCount: number | null;
   openAccess: boolean;
   relevanceScore?: number | undefined;
+  databaseQueries?: PaperDatabaseQueryRef[] | undefined;
 }
 
 export interface DatabaseSearchResult {

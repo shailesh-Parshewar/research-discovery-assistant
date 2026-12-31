@@ -1,6 +1,11 @@
+import crypto from "node:crypto";
 import { Pool } from "pg";
 import { embedBatch, toPgVectorLiteral } from "./embeddings";
-import type { NormalizedPaper } from "./types";
+import type {
+  NormalizedPaper,
+  PaperDatabaseQueryRef,
+  ResearchDatabaseId,
+} from "./types";
 
 let sharedPool: Pool | null = null;
 
@@ -132,6 +137,7 @@ function computePaperRelevanceScore(
 function rowToNormalizedPaper(row: PaperIndexRow): NormalizedPaper {
   const clampedScore = Math.max(0, Math.min(100, Math.round(row.score * 100)));
   return {
+    id: row.id,
     source: "openalex",
     externalId: row.doi ? `doi:${row.doi}` : `db:${row.id}`,
     doi: row.doi,
@@ -236,8 +242,8 @@ async function upsertPaperRows(
   pool: Pool,
   papers: NormalizedPaper[],
   embeddings: Array<number[] | null>
-): Promise<number> {
-  let indexedCount = 0;
+): Promise<Map<number, number>> {
+  const paperIds = new Map<number, number>();
   for (let i = 0; i < papers.length; i += 1) {
     const paper = papers[i];
     if (!paper || !paper.title.trim()) continue;
@@ -247,7 +253,7 @@ async function upsertPaperRows(
     const pdfUrl = paper.pdfUrl ?? paper.url ?? null;
 
     if (paper.doi) {
-      await pool.query(
+      const result = await pool.query<{ id: number }>(
         `
           INSERT INTO "public"."Paper"
             ("doi", "title", "abstract", "authors", "publicationYear", "venue", "pdfUrl", "contentFts", "embedding")
@@ -259,6 +265,7 @@ async function upsertPaperRows(
             "contentFts" = EXCLUDED."contentFts",
             "embedding" = COALESCE(EXCLUDED."embedding", "public"."Paper"."embedding"),
             "pdfUrl" = COALESCE("public"."Paper"."pdfUrl", EXCLUDED."pdfUrl")
+          RETURNING "id"
         `,
         [
           paper.doi,
@@ -271,8 +278,12 @@ async function upsertPaperRows(
           vecLiteral,
         ]
       );
+      const id = result.rows[0]?.id;
+      if (typeof id === "number") {
+        paperIds.set(i, id);
+      }
     } else {
-      await pool.query(
+      const insertRes = await pool.query<{ id: number }>(
         `
           INSERT INTO "public"."Paper"
             ("title", "abstract", "authors", "publicationYear", "venue", "pdfUrl", "contentFts", "embedding")
@@ -283,6 +294,7 @@ async function upsertPaperRows(
           WHERE NOT EXISTS (
             SELECT 1 FROM "public"."Paper" WHERE "title" = $1
           )
+          RETURNING "id"
         `,
         [
           paper.title,
@@ -294,11 +306,21 @@ async function upsertPaperRows(
           vecLiteral,
         ]
       );
+      let id = insertRes.rows[0]?.id;
+      if (typeof id !== "number") {
+        const existingRes = await pool.query<{ id: number }>(
+          `SELECT "id" FROM "public"."Paper" WHERE "title" = $1 LIMIT 1`,
+          [paper.title]
+        );
+        id = existingRes.rows[0]?.id;
+      }
+      if (typeof id === "number") {
+        paperIds.set(i, id);
+      }
     }
-    indexedCount += 1;
   }
 
-  return indexedCount;
+  return paperIds;
 }
 
 /**
@@ -316,7 +338,8 @@ export async function indexPapersInDb(
   try {
     const toIndex = papers.slice(0, 25);
     const embeddings = await embedBatch(toIndex.map(buildPaperDocumentText));
-    return await upsertPaperRows(pool, toIndex, embeddings);
+    const ids = await upsertPaperRows(pool, toIndex, embeddings);
+    return ids.size;
   } catch (error) {
     console.log("Paper indexing skipped:", error);
     return 0;
@@ -325,7 +348,7 @@ export async function indexPapersInDb(
 
 /**
  * Indexes fetched external papers into PostgreSQL and attaches a consistent
- * 0-100 `relevanceScore` to every paper for the active search query.
+ * 0-100 `relevanceScore` (and resolved `id` when persisted) to every paper.
  */
 export async function indexAndScorePapers(
   papers: NormalizedPaper[],
@@ -348,21 +371,234 @@ export async function indexAndScorePapers(
     embeddings = [];
   }
 
+  let paperIds = new Map<number, number>();
   const pool = getPgPool();
   if (pool) {
     try {
-      await upsertPaperRows(pool, toIndex, embeddings);
+      paperIds = await upsertPaperRows(pool, toIndex, embeddings);
     } catch (error) {
       console.log("Paper indexing skipped:", error);
     }
   }
 
-  return papers.map((paper, idx) => ({
-    ...paper,
-    relevanceScore: computePaperRelevanceScore(
-      paper,
-      idx < toIndex.length ? embeddings[idx] : null,
-      context
-    ),
-  }));
+  return papers.map((paper, idx) => {
+    const resolvedId = paperIds.get(idx) ?? paper.id;
+    return {
+      ...paper,
+      ...(resolvedId !== undefined ? { id: resolvedId } : {}),
+      relevanceScore: computePaperRelevanceScore(
+        paper,
+        idx < toIndex.length ? embeddings[idx] : null,
+        context
+      ),
+    };
+  });
+}
+
+function hashDatabaseQuery(query: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(query.trim().toLowerCase())
+    .digest("hex");
+}
+
+interface PaperDatabaseQueryRow {
+  paperId: number;
+  database: string;
+  queryText: string;
+  createdAt: Date | string;
+  originalQuery: string | null;
+  workspaceId: number | null;
+  workspaceName: string | null;
+}
+
+/**
+ * Persists database-native queries mapped to the Paper IDs they produced.
+ */
+export async function savePaperDatabaseQueries(input: {
+  searchHistoryId: number | null;
+  papers: NormalizedPaper[];
+}): Promise<number> {
+  const pool = getPgPool();
+  if (!pool || input.papers.length === 0) {
+    return 0;
+  }
+
+  const rows: Array<{
+    paperId: number;
+    database: string;
+    queryText: string;
+    queryHash: string;
+    searchHistoryId: number | null;
+  }> = [];
+
+  for (const paper of input.papers) {
+    if (typeof paper.id !== "number" || paper.id <= 0) continue;
+    const entries = paper.databaseQueries ?? [];
+    for (const entry of entries) {
+      const trimmed = entry.query.trim();
+      if (!trimmed) continue;
+      rows.push({
+        paperId: paper.id,
+        database: entry.database,
+        queryText: trimmed,
+        queryHash: hashDatabaseQuery(trimmed),
+        searchHistoryId: input.searchHistoryId,
+      });
+    }
+  }
+
+  if (rows.length === 0) {
+    return 0;
+  }
+
+  try {
+    const values: unknown[] = [];
+    const tuples: string[] = [];
+
+    for (const row of rows) {
+      const base = values.length;
+      values.push(
+        row.paperId,
+        row.database,
+        row.queryText,
+        row.queryHash,
+        row.searchHistoryId
+      );
+      tuples.push(
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`
+      );
+    }
+
+    const result = await pool.query(
+      `
+        INSERT INTO "public"."PaperDatabaseQuery"
+          ("paperId", "database", "queryText", "queryHash", "searchHistoryId")
+        VALUES ${tuples.join(", ")}
+        ON CONFLICT ("paperId", "database", "queryHash") DO UPDATE SET
+          "searchHistoryId" = COALESCE("public"."PaperDatabaseQuery"."searchHistoryId", EXCLUDED."searchHistoryId")
+      `,
+      values
+    );
+
+    return result.rowCount ?? 0;
+  } catch (error) {
+    console.log("PaperDatabaseQuery persistence skipped:", error);
+    return 0;
+  }
+}
+
+/**
+ * Loads saved database queries mapped to the given paper IDs, joined with
+ * SearchHistory and Workspace metadata so researchers can compare contexts.
+ */
+export async function getDatabaseQueriesForPaperIds(
+  paperIds: number[],
+  workspaceId?: number
+): Promise<Map<number, PaperDatabaseQueryRef[]>> {
+  const byPaperId = new Map<number, PaperDatabaseQueryRef[]>();
+  const validIds = Array.from(
+    new Set(paperIds.filter((id) => Number.isInteger(id) && id > 0))
+  );
+  const pool = getPgPool();
+  if (!pool || validIds.length === 0) {
+    return byPaperId;
+  }
+
+  try {
+    const values: unknown[] = [validIds];
+    let workspaceClause = "";
+    if (workspaceId !== undefined) {
+      values.push(workspaceId);
+      workspaceClause = `AND sh."workspaceId" = $2`;
+    }
+
+    const result = await pool.query<PaperDatabaseQueryRow>(
+      `
+        SELECT
+          pdq."paperId",
+          pdq."database",
+          pdq."queryText",
+          pdq."createdAt",
+          sh."queryText" AS "originalQuery",
+          sh."workspaceId",
+          w."name" AS "workspaceName"
+        FROM "public"."PaperDatabaseQuery" pdq
+        LEFT JOIN "public"."SearchHistory" sh ON sh."id" = pdq."searchHistoryId"
+        LEFT JOIN "public"."Workspace" w ON w."id" = sh."workspaceId"
+        WHERE pdq."paperId" = ANY($1::int[])
+        ${workspaceClause}
+        ORDER BY pdq."createdAt" DESC
+      `,
+      values
+    );
+
+    for (const row of result.rows) {
+      const list = byPaperId.get(row.paperId) ?? [];
+      list.push({
+        database: row.database as ResearchDatabaseId,
+        query: row.queryText,
+        ...(row.originalQuery ? { originalQuery: row.originalQuery } : {}),
+        workspaceId: row.workspaceId,
+        workspaceName: row.workspaceName,
+        createdAt:
+          row.createdAt instanceof Date
+            ? row.createdAt.toISOString()
+            : String(row.createdAt),
+      });
+      byPaperId.set(row.paperId, list);
+    }
+  } catch (error) {
+    console.log("PaperDatabaseQuery lookup skipped:", error);
+  }
+
+  return byPaperId;
+}
+
+/**
+ * Loads distinct saved database queries linked to the given SearchHistory IDs.
+ */
+export async function getDatabaseQueriesForSearchHistoryIds(
+  searchHistoryIds: number[]
+): Promise<Map<number, Array<{ database: ResearchDatabaseId; query: string }>>> {
+  const byHistoryId = new Map<
+    number,
+    Array<{ database: ResearchDatabaseId; query: string }>
+  >();
+  const validIds = Array.from(
+    new Set(searchHistoryIds.filter((id) => Number.isInteger(id) && id > 0))
+  );
+  const pool = getPgPool();
+  if (!pool || validIds.length === 0) {
+    return byHistoryId;
+  }
+
+  try {
+    const result = await pool.query<{
+      searchHistoryId: number;
+      database: string;
+      queryText: string;
+    }>(
+      `
+        SELECT DISTINCT pdq."searchHistoryId", pdq."database", pdq."queryText"
+        FROM "public"."PaperDatabaseQuery" pdq
+        WHERE pdq."searchHistoryId" = ANY($1::int[])
+        ORDER BY pdq."database" ASC
+      `,
+      [validIds]
+    );
+
+    for (const row of result.rows) {
+      const list = byHistoryId.get(row.searchHistoryId) ?? [];
+      list.push({
+        database: row.database as ResearchDatabaseId,
+        query: row.queryText,
+      });
+      byHistoryId.set(row.searchHistoryId, list);
+    }
+  } catch (error) {
+    console.log("SearchHistory database query lookup skipped:", error);
+  }
+
+  return byHistoryId;
 }

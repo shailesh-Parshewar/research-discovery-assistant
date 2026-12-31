@@ -50,6 +50,7 @@ export const searchPapersSchema = z
     fromYear: z.number().int().min(1000).max(3000).optional(),
     toYear: z.number().int().min(1000).max(3000).optional(),
     searchMode: z.enum(["semantic", "keyword"]).optional(),
+    workspaceId: z.number().int().positive().optional(),
   })
   .refine(
     (data) =>

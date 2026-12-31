@@ -5,10 +5,12 @@ import type {
 import type { AuthenticatedValidatedRequestHandler } from "../middleware/validateBodySchema";
 import { comparePapersFromExtracted } from "../services/paperComparison";
 import { extractPaperFromUrl } from "../services/paperExtractor";
+import { getDatabaseQueriesForPaperIds } from "../services/paperIndex";
 import { explainPaperRelevance } from "../services/paperRelevance";
 import type { AuthenticatedRequestHandler } from "../utils/jwt";
 import {
   getCachedPaperRelevance,
+  getWorkspaceMembership,
   Paper,
   savePaperRelevance,
 } from "./db.utils";
@@ -61,6 +63,33 @@ export const lookupPaper: AuthenticatedRequestHandler = async (req, res) => {
         .json({ error: "A valid paper id or doi query parameter is required" });
     }
 
+    const rawWorkspaceId = Array.isArray(req.query["workspaceId"])
+      ? req.query["workspaceId"][0]
+      : req.query["workspaceId"];
+    const workspaceId =
+      typeof rawWorkspaceId === "string" && rawWorkspaceId.trim()
+        ? Number(rawWorkspaceId)
+        : undefined;
+
+    if (
+      workspaceId !== undefined &&
+      (!Number.isInteger(workspaceId) || workspaceId <= 0)
+    ) {
+      return res.status(400).json({ error: "Invalid workspaceId parameter." });
+    }
+
+    if (workspaceId !== undefined) {
+      const membership = await getWorkspaceMembership(
+        workspaceId,
+        res.locals.user.userId
+      );
+      if (!membership) {
+        return res
+          .status(403)
+          .json({ error: "You do not have access to this workspace." });
+      }
+    }
+
     const paper =
       id !== null && Number.isInteger(id) && id > 0
         ? await Paper.whereUnique({ id }).first()
@@ -70,10 +99,16 @@ export const lookupPaper: AuthenticatedRequestHandler = async (req, res) => {
       return res.status(404).json({ error: "Paper not found" });
     }
 
+    const queriesMap = await getDatabaseQueriesForPaperIds(
+      [paper.id],
+      workspaceId
+    );
+    const databaseQueries = queriesMap.get(paper.id) ?? [];
+
     return res.status(200).json({
       message: "ok",
       data: {
-        source: "openalex",
+        source: databaseQueries[0]?.database ?? "openalex",
         externalId: paper.doi ? `doi:${paper.doi}` : `db:${paper.id}`,
         id: paper.id,
         doi: paper.doi,
@@ -86,6 +121,7 @@ export const lookupPaper: AuthenticatedRequestHandler = async (req, res) => {
         pdfUrl: paper.pdfUrl,
         citationCount: null,
         openAccess: Boolean(paper.pdfUrl),
+        databaseQueries,
       },
     });
   } catch (error) {
