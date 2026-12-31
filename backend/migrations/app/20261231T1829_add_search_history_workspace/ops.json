@@ -1,0 +1,162 @@
+[
+  {
+    "id": "column.public.SearchHistory.workspaceId",
+    "label": "Add column \"workspaceId\" to \"SearchHistory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "workspaceId",
+        "table": "SearchHistory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"workspaceId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SearchHistory",
+          "workspaceId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"workspaceId\" on \"SearchHistory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"workspaceId\"",
+        "sql": "ALTER TABLE \"public\".\"SearchHistory\" ADD COLUMN \"workspaceId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"workspaceId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SearchHistory",
+          "workspaceId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"workspaceId\" on \"SearchHistory\""
+        }
+      },
+      {
+        "description": "verify column \"workspaceId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SearchHistory",
+          "workspaceId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SearchHistory.SearchHistory_workspaceId_idx_ba65f874",
+    "label": "Create index \"SearchHistory_workspaceId_idx_ba65f874\" on \"SearchHistory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SearchHistory_workspaceId_idx_ba65f874",
+        "table": "SearchHistory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SearchHistory_workspaceId_idx_ba65f874\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SearchHistory_workspaceId_idx_ba65f874\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SearchHistory_workspaceId_idx_ba65f874\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SearchHistory_workspaceId_idx_ba65f874\"",
+        "sql": "CREATE INDEX \"SearchHistory_workspaceId_idx_ba65f874\" ON \"public\".\"SearchHistory\" (\"workspaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SearchHistory_workspaceId_idx_ba65f874\" exists on \"SearchHistory\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SearchHistory_workspaceId_idx_ba65f874\"",
+          "i",
+          "I",
+          "\"public\".\"SearchHistory\"",
+          "btree",
+          "[\"workspaceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SearchHistory.SearchHistory_workspaceId_fkey",
+    "label": "Add foreign key \"SearchHistory_workspaceId_fkey\" on \"SearchHistory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SearchHistory_workspaceId_fkey",
+        "table": "SearchHistory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SearchHistory_workspaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SearchHistory_workspaceId_fkey",
+          "public",
+          "\"public\".\"SearchHistory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SearchHistory_workspaceId_fkey\" on \"SearchHistory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SearchHistory_workspaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SearchHistory\"\nADD CONSTRAINT \"SearchHistory_workspaceId_fkey\"\nFOREIGN KEY (\"workspaceId\")\nREFERENCES \"public\".\"Workspace\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SearchHistory_workspaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SearchHistory_workspaceId_fkey",
+          "public",
+          "\"public\".\"SearchHistory\"",
+          "f",
+          "[\"workspaceId\"]",
+          "\"public\".\"Workspace\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

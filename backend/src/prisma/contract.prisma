@@ -44,6 +44,7 @@ model Workspace {
   workspacePapers  WorkspacePaper[]    @relation(name: "workspace_papers")
   stagedCitations  StagedCitation[]    @relation(name: "workspace_staged_citations")
   workspaceInvites WorkspaceInvite[]   @relation(name: "workspace_invites")
+  searchHistories  SearchHistory[]     @relation(name: "workspace_search_history")
 }
 
 enum WorkspaceMemberRole {
@@ -68,13 +69,19 @@ model WorkspaceMember {
 }
 
 model SearchHistory {
-  id          Int      @id @default(autoincrement())
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_search_history")
-  userId      Int
-  queryText   String
-  filtersJson Json?
-  resultCount Int      @default(0)
-  createdAt   DateTime @default(now())
+  id              Int                  @id @default(autoincrement())
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade, name: "user_search_history")
+  userId          Int
+  workspace       Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: SetNull, name: "workspace_search_history")
+  workspaceId     Int?
+  queryText       String
+  filtersJson     Json?
+  resultCount     Int                  @default(0)
+  createdAt       DateTime             @default(now())
+
+  databaseQueries PaperDatabaseQuery[] @relation(name: "search_history_database_queries")
+
+  @@index([workspaceId])
 }
 
 model Paper {
@@ -94,6 +101,7 @@ model Paper {
   workspacePapers       WorkspacePaper[]             @relation(name: "paper_workspaces")
   stagedCitations       StagedCitation[]             @relation(name: "paper_staged_citations")
   relevanceExplanations PaperRelevance[]             @relation(name: "paper_relevance_explanations")
+  databaseQueries       PaperDatabaseQuery[]         @relation(name: "paper_database_queries")
 }
 
 model UserBookmark {
@@ -196,4 +204,21 @@ model PaperRelevance {
   updatedAt    DateTime @default(now()) @onUpdate(now())
 
   @@unique([paperId, queryHash])
+}
+
+model PaperDatabaseQuery {
+  id              Int            @id @default(autoincrement())
+  paper           Paper          @relation(fields: [paperId], references: [id], onDelete: Cascade, name: "paper_database_queries")
+  paperId         Int
+  searchHistory   SearchHistory? @relation(fields: [searchHistoryId], references: [id], onDelete: SetNull, name: "search_history_database_queries")
+  searchHistoryId Int?
+  database        String
+  queryText       String
+  queryHash       String
+  createdAt       DateTime       @default(now())
+
+  @@unique([paperId, database, queryHash])
+  @@index([paperId])
+  @@index([queryHash])
+  @@index([searchHistoryId])
 }

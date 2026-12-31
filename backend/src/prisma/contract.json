@@ -12,6 +12,10 @@
       "model": "Paper",
       "namespace": "public"
     },
+    "PaperDatabaseQuery": {
+      "model": "PaperDatabaseQuery",
+      "namespace": "public"
+    },
     "PaperRelevance": {
       "model": "PaperRelevance",
       "namespace": "public"
@@ -407,6 +411,21 @@
                   "namespace": "public"
                 }
               },
+              "databaseQueries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paperId"
+                  ]
+                },
+                "to": {
+                  "model": "PaperDatabaseQuery",
+                  "namespace": "public"
+                }
+              },
               "relevanceExplanations": {
                 "cardinality": "1:N",
                 "on": {
@@ -491,6 +510,123 @@
               },
               "namespaceId": "public",
               "table": "Paper"
+            }
+          },
+          "PaperDatabaseQuery": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "database": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "paperId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "queryHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "queryText": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "searchHistoryId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "paper": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "paperId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Paper",
+                  "namespace": "public"
+                }
+              },
+              "searchHistory": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "searchHistoryId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "SearchHistory",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "database": {
+                  "column": "database"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "paperId": {
+                  "column": "paperId"
+                },
+                "queryHash": {
+                  "column": "queryHash"
+                },
+                "queryText": {
+                  "column": "queryText"
+                },
+                "searchHistoryId": {
+                  "column": "searchHistoryId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PaperDatabaseQuery"
             }
           },
           "PaperRelevance": {
@@ -676,9 +812,31 @@
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
+              },
+              "workspaceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
+              "databaseQueries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "searchHistoryId"
+                  ]
+                },
+                "to": {
+                  "model": "PaperDatabaseQuery",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -692,6 +850,22 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "workspace": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "workspaceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Workspace",
                   "namespace": "public"
                 }
               }
@@ -715,6 +889,9 @@
                 },
                 "userId": {
                   "column": "userId"
+                },
+                "workspaceId": {
+                  "column": "workspaceId"
                 }
               },
               "namespaceId": "public",
@@ -1218,6 +1395,21 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "searchHistories": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "workspaceId"
+                  ]
+                },
+                "to": {
+                  "model": "SearchHistory",
                   "namespace": "public"
                 }
               },
@@ -1961,6 +2153,138 @@
                 }
               ]
             },
+            "PaperDatabaseQuery": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "database": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "paperId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "queryHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "queryText": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "searchHistoryId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PaperDatabaseQuery_paperId_idx_7a142489"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "paperId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaperDatabaseQuery"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Paper"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PaperDatabaseQuery_searchHistoryId_idx_5367c3c6"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "searchHistoryId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaperDatabaseQuery"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SearchHistory"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "paperId"
+                  ],
+                  "name": "PaperDatabaseQuery_paperId_idx_7a142489",
+                  "prefix": "PaperDatabaseQuery_paperId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "queryHash"
+                  ],
+                  "name": "PaperDatabaseQuery_queryHash_idx_a0d439a8",
+                  "prefix": "PaperDatabaseQuery_queryHash_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "searchHistoryId"
+                  ],
+                  "name": "PaperDatabaseQuery_searchHistoryId_idx_5367c3c6",
+                  "prefix": "PaperDatabaseQuery_searchHistoryId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "paperId",
+                    "database",
+                    "queryHash"
+                  ]
+                }
+              ]
+            },
             "PaperRelevance": {
               "checks": [
                 {
@@ -2142,6 +2466,11 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
+                },
+                "workspaceId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -2164,6 +2493,26 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "SearchHistory_workspaceId_idx_ba65f874"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "workspaceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SearchHistory"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Workspace"
+                  }
                 }
               ],
               "indexes": [
@@ -2173,6 +2522,14 @@
                   ],
                   "name": "SearchHistory_userId_idx_a489d58a",
                   "prefix": "SearchHistory_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "workspaceId"
+                  ],
+                  "name": "SearchHistory_workspaceId_idx_ba65f874",
+                  "prefix": "SearchHistory_workspaceId_idx",
                   "unique": false
                 }
               ],
@@ -3086,7 +3443,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1587f4ed3c252563f7f60d3a7d58a8363e16680b5bbd9fae97a960827b3c08d2"
+    "storageHash": "bdbf51ebcf250ba462f019d2af093e3873fac480333ee2ec58d93a7c91c4e78e"
   },
   "execution": {
     "executionHash": "4e4d12cee6d9454a4bab4677750041a21f9167515cf30e82311bc370953cef3c",
