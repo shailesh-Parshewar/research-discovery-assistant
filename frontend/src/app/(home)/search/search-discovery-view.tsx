@@ -32,6 +32,10 @@ import {
   LuBookmark,
   LuBookOpen,
   LuCheck,
+  LuChevronDown,
+  LuChevronUp,
+  LuCopy,
+  LuDatabase,
   LuFilter,
   LuFolderPlus,
   LuSearch,
@@ -81,6 +85,7 @@ export function SearchDiscoveryView({
     []
   );
   const [sortBy, setSortBy] = useState<SortMode>("relevant");
+  const [showDbQueries, setShowDbQueries] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -280,6 +285,22 @@ export function SearchDiscoveryView({
     el?.focus();
   };
 
+  const handleCopyDbQuery = async (database: string, query: string) => {
+    try {
+      await navigator.clipboard.writeText(query);
+      toaster.create({
+        type: "success",
+        title: `${database} query copied`,
+        description: "Paste directly into that database's search.",
+      });
+    } catch {
+      toaster.create({
+        type: "error",
+        title: "Could not copy query",
+      });
+    }
+  };
+
   const handleQuickPrompt = (sampleQuery: string) => {
     submitSearch({ query: sampleQuery });
   };
@@ -356,6 +377,169 @@ export function SearchDiscoveryView({
           </Button>
         </HStack>
       </Flex>
+
+      {/* Database Queries Used Panel */}
+      {data && data.sources.length > 0 ? (
+        <Box
+          layerStyle="surface"
+          bg="bg.panel"
+          px={5}
+          py={3.5}
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border"
+        >
+          <Flex
+            justify="space-between"
+            align={{ base: "start", sm: "center" }}
+            direction={{ base: "column", sm: "row" }}
+            gap={2}
+          >
+            <HStack gap={2.5} flexWrap="wrap">
+              <Box color="accent">
+                <LuDatabase size={15} />
+              </Box>
+              <Text fontSize="sm" fontWeight="semibold" color="fg.default">
+                Database queries used
+              </Text>
+              <Badge
+                bg="bg.subtle"
+                color="fg.muted"
+                borderWidth="1px"
+                borderColor="border"
+                borderRadius="control"
+                px={2}
+                py={0.5}
+                fontSize="2xs"
+              >
+                {data.sources.filter((s) => s.status === "ok").length} ok
+                {data.sources.some((s) => s.status === "skipped")
+                  ? ` · ${data.sources.filter((s) => s.status === "skipped").length} skipped`
+                  : ""}
+                {data.sources.some((s) => s.status === "error")
+                  ? ` · ${data.sources.filter((s) => s.status === "error").length} error`
+                  : ""}
+              </Badge>
+              {data.cachedCount &&
+              data.cachedCount > 0 &&
+              data.cachedCount === data.totalUnique ? (
+                <Text fontSize="2xs" color="fg.subtle">
+                  from saved index provenance
+                </Text>
+              ) : null}
+            </HStack>
+
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => setShowDbQueries((prev) => !prev)}
+            >
+              {showDbQueries ? "Hide queries" : "View queries"}
+              {showDbQueries ? (
+                <LuChevronUp size={14} />
+              ) : (
+                <LuChevronDown size={14} />
+              )}
+            </Button>
+          </Flex>
+
+          {showDbQueries ? (
+            <Stack
+              gap={2.5}
+              mt={3.5}
+              pt={3.5}
+              borderTopWidth="1px"
+              borderColor="border.subtle"
+            >
+              {data.sources.map((src, idx) => (
+                <Box
+                  key={`${src.database}-${idx}`}
+                  p={3}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                >
+                  <Flex
+                    justify="space-between"
+                    align={{ base: "start", sm: "center" }}
+                    direction={{ base: "column", sm: "row" }}
+                    gap={2}
+                    mb={src.reproducibleQuery ? 2 : 0}
+                  >
+                    <HStack gap={2} flexWrap="wrap">
+                      <Badge
+                        bg="info.subtle"
+                        color="info"
+                        borderWidth="1px"
+                        borderColor="border"
+                        borderRadius="control"
+                        px={2}
+                        py={0.5}
+                        fontSize="2xs"
+                        fontWeight="semibold"
+                      >
+                        {src.database}
+                      </Badge>
+                      <Badge
+                        bg={
+                          src.status === "ok"
+                            ? "accent.subtle"
+                            : "bg.subtle"
+                        }
+                        color={
+                          src.status === "ok" ? "accent" : "fg.muted"
+                        }
+                        borderRadius="control"
+                        px={2}
+                        py={0.5}
+                        fontSize="2xs"
+                      >
+                        {src.status}
+                        {src.status === "ok"
+                          ? ` · ${src.count} result${src.count === 1 ? "" : "s"}`
+                          : ""}
+                      </Badge>
+                    </HStack>
+
+                    {src.reproducibleQuery ? (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          void handleCopyDbQuery(
+                            src.database,
+                            src.reproducibleQuery!
+                          )
+                        }
+                      >
+                        <LuCopy size={12} />
+                        Copy query
+                      </Button>
+                    ) : null}
+                  </Flex>
+
+                  {src.reproducibleQuery ? (
+                    <Text
+                      fontSize="xs"
+                      fontFamily="mono"
+                      color="fg.default"
+                      whiteSpace="pre-wrap"
+                      wordBreak="break-word"
+                    >
+                      {src.reproducibleQuery}
+                    </Text>
+                  ) : src.reason ? (
+                    <Text fontSize="xs" color="fg.subtle" mt={1}>
+                      {src.reason}
+                    </Text>
+                  ) : null}
+                </Box>
+              ))}
+            </Stack>
+          ) : null}
+        </Box>
+      ) : null}
 
       {/* Main Discovery Grid */}
       <Grid templateColumns={{ base: "1fr", lg: "280px 1fr" }} gap={6}>
