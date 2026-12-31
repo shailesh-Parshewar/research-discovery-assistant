@@ -20,7 +20,17 @@ export type ResearchDatabaseId =
   | "elsevier"
   | "datacite";
 
+export type PaperDatabaseQueryRef = {
+  database: ResearchDatabaseId;
+  query: string;
+  originalQuery?: string;
+  workspaceId?: number | null;
+  workspaceName?: string | null;
+  createdAt?: string;
+};
+
 export type NormalizedPaper = {
+  id?: number;
   source: ResearchDatabaseId;
   externalId: string;
   doi: string | null;
@@ -34,6 +44,7 @@ export type NormalizedPaper = {
   citationCount: number | null;
   openAccess: boolean;
   relevanceScore?: number;
+  databaseQueries?: PaperDatabaseQueryRef[];
 };
 
 export type SearchSourceStatus = {
@@ -65,6 +76,7 @@ export type SearchPapersParams = {
   fromYear?: number;
   toYear?: number;
   searchMode?: "semantic" | "keyword";
+  workspaceId?: number;
 };
 
 /**
@@ -97,8 +109,15 @@ export async function searchPapersApi(
   return payload.data;
 }
 
+export type SearchHistoryDatabaseQuery = {
+  database: ResearchDatabaseId;
+  query: string;
+};
+
 export type SearchHistoryItem = {
   id: number;
+  workspaceId?: number | null;
+  workspaceName?: string | null;
   queryText: string;
   filtersJson?: {
     databases?: ResearchDatabaseId[];
@@ -107,7 +126,9 @@ export type SearchHistoryItem = {
     fromYear?: number;
     toYear?: number;
     searchMode?: "semantic" | "keyword";
+    databaseQueries?: SearchHistoryDatabaseQuery[];
   } | null;
+  databaseQueries?: SearchHistoryDatabaseQuery[];
   resultCount: number;
   createdAt: string;
 };
