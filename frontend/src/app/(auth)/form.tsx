@@ -13,7 +13,6 @@ import {
   Heading,
   HStack,
   Input,
-  NativeSelect,
   SimpleGrid,
   Stack,
   Text,
@@ -69,14 +68,6 @@ export const SignInSchema = z.object({
 });
 
 export type SignUpFormData = z.infer<typeof SignUpSchema>;
-
-const ACADEMIC_ROLES = [
-  "Undergraduate Student",
-  "Graduate / Master's Student",
-  "PhD Candidate",
-  "Faculty / Professor",
-  "Independent Researcher",
-];
 
 function evaluatePasswordRules(password: string) {
   return [
@@ -176,8 +167,6 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
   const [rememberMe, setRememberMe] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmTouched, setConfirmTouched] = useState(false);
-  const [institution, setInstitution] = useState("");
-  const [academicRole, setAcademicRole] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -490,47 +479,6 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                     );
                   }}
                 </form.Subscribe>
-
-                <Field.Root>
-                  <Field.Label
-                    fontSize="xs"
-                    fontWeight="semibold"
-                    color="fg.default"
-                  >
-                    University / Institution
-                  </Field.Label>
-                  <Input
-                    size="md"
-                    name="institution"
-                    placeholder="University name"
-                    value={institution}
-                    onChange={(e) => setInstitution(e.target.value)}
-                  />
-                </Field.Root>
-
-                <Field.Root>
-                  <Field.Label
-                    fontSize="xs"
-                    fontWeight="semibold"
-                    color="fg.default"
-                  >
-                    Academic role
-                  </Field.Label>
-                  <NativeSelect.Root size="md" w="full">
-                    <NativeSelect.Field
-                      value={academicRole}
-                      onChange={(e) => setAcademicRole(e.target.value)}
-                    >
-                      <option value="">Select your role</option>
-                      {ACADEMIC_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                    </NativeSelect.Field>
-                    <NativeSelect.Indicator />
-                  </NativeSelect.Root>
-                </Field.Root>
 
                 <Checkbox.Root
                   size="sm"
