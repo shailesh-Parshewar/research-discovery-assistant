@@ -3,6 +3,7 @@
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import {
+  deleteSearchHistoryApi,
   fetchSearchHistoryApi,
   type ResearchDatabaseId,
   type SearchHistoryItem,
@@ -20,7 +21,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -32,6 +33,7 @@ import {
   LuHistory,
   LuSearch,
   LuSparkles,
+  LuTrash2,
   LuX,
 } from "react-icons/lu";
 
@@ -48,11 +50,13 @@ function formatDate(iso: string): string {
 
 export function SearchHistoryView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { submitSearch } = usePaperSearch();
   const [filterText, setFilterText] = useState("");
   const [selectedItem, setSelectedItem] = useState<SearchHistoryItem | null>(
     null
   );
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const historyQuery = useQuery<SearchHistoryItem[], Error>({
     queryKey: ["search-history"],
@@ -104,6 +108,40 @@ export function SearchHistoryView() {
         ? `/search?database=${encodeURIComponent(onlyDatabase)}`
         : "/search"
     );
+  };
+
+  const isWorkspaceQuery = (item: SearchHistoryItem) =>
+    Boolean(item.workspaceId || item.workspaceName);
+
+  const handleDeleteQuery = async (
+    e: React.MouseEvent,
+    item: SearchHistoryItem
+  ) => {
+    e.stopPropagation();
+    if (isWorkspaceQuery(item) || deletingId === item.id) return;
+
+    setDeletingId(item.id);
+    const result = await deleteSearchHistoryApi(item.id);
+    setDeletingId(null);
+
+    if (!result.ok) {
+      toaster.create({
+        type: "error",
+        title: "Could not remove query",
+        description: result.error,
+      });
+      return;
+    }
+
+    if (selectedItem?.id === item.id) {
+      setSelectedItem(null);
+    }
+    void queryClient.invalidateQueries({ queryKey: ["search-history"] });
+    toaster.create({
+      type: "success",
+      title: "Query removed",
+      description: `"${item.queryText}" was deleted from your personal history.`,
+    });
   };
 
   const handleCopyDbQuery = async (
@@ -375,9 +413,24 @@ export function SearchHistoryView() {
                     </HStack>
                   </Stack>
 
-                  <Button size="xs" variant="outline" flexShrink={0}>
-                    View Queries <LuDatabase size={13} />
-                  </Button>
+                  <HStack gap={2} flexShrink={0}>
+                    {!isWorkspaceQuery(item) ? (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        color="fg.muted"
+                        _hover={{ color: "danger", bg: "bg.error" }}
+                        aria-label={`Remove "${item.queryText}"`}
+                        loading={deletingId === item.id}
+                        onClick={(e) => void handleDeleteQuery(e, item)}
+                      >
+                        <LuTrash2 size={13} />
+                      </Button>
+                    ) : null}
+                    <Button size="xs" variant="outline">
+                      View Queries <LuDatabase size={13} />
+                    </Button>
+                  </HStack>
                 </Flex>
               );
             })}
@@ -573,13 +626,29 @@ export function SearchHistoryView() {
                 flexWrap="wrap"
                 gap={2}
               >
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSelectedItem(null)}
-                >
-                  Close
-                </Button>
+                <HStack gap={2}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSelectedItem(null)}
+                  >
+                    Close
+                  </Button>
+                  {!isWorkspaceQuery(selectedItem) ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      color="danger"
+                      borderColor="border.error"
+                      _hover={{ bg: "bg.error" }}
+                      loading={deletingId === selectedItem.id}
+                      onClick={(e) => void handleDeleteQuery(e, selectedItem)}
+                    >
+                      <LuTrash2 size={14} />
+                      Remove
+                    </Button>
+                  ) : null}
+                </HStack>
                 <Button
                   size="sm"
                   variant="solid"
