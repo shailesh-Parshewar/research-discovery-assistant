@@ -106,16 +106,29 @@ export const SearchPapers = () => {
     };
   }, [activeParams?.query]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const runSearch = () => {
     const trimmed = queryText.trim();
     if (!trimmed) return;
     submitSearch({
       ...(activeParams ?? {}),
       query: trimmed,
     });
-    if (pathname !== "/search") {
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : pathname;
+    if (currentPath !== "/search") {
       router.push("/search");
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runSearch();
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runSearch();
     }
   };
 
@@ -126,18 +139,18 @@ export const SearchPapers = () => {
           w={"full"}
           startElement={<LuSearch />}
           endElement={
-            isFetching ? (
-              <Spinner size="xs" color="accent" />
-            ) : (
-              <IconButton
-                type="submit"
-                aria-label="Search papers"
-                size="2xs"
-                variant="ghost"
-              >
+            <IconButton
+              type="submit"
+              aria-label="Search papers"
+              size="2xs"
+              variant="ghost"
+            >
+              {isFetching ? (
+                <Spinner size="xs" color="accent" />
+              ) : (
                 <LuCornerDownLeft size={14} />
-              </IconButton>
-            )
+              )}
+            </IconButton>
           }
         >
           <Input
@@ -147,6 +160,7 @@ export const SearchPapers = () => {
             placeholder="Ask a research question in plain language..."
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
+            onKeyDown={handleSearchKeyDown}
             aria-label="Search papers"
           />
         </InputGroup>
