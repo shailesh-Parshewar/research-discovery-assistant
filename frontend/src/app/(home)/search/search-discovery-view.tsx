@@ -63,8 +63,10 @@ function getPaperKey(paper: NormalizedPaper): string {
 
 export function SearchDiscoveryView({
   workspaces = [],
+  initialDatabase = null,
 }: {
   workspaces?: UserWorkspaceMembership[];
+  initialDatabase?: ResearchDatabaseId | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -82,10 +84,28 @@ export function SearchDiscoveryView({
   const [fromYear, setFromYear] = useState<string>("");
   const [toYear, setToYear] = useState<string>("");
   const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
-    []
+    () =>
+      initialDatabase
+        ? [initialDatabase]
+        : activeParams?.databases && activeParams.databases.length > 0
+          ? activeParams.databases
+          : []
   );
   const [sortBy, setSortBy] = useState<SortMode>("relevant");
   const [showDbQueries, setShowDbQueries] = useState(false);
+
+  const activeDatabasesKey = activeParams?.databases?.join(",") ?? "";
+  useEffect(() => {
+    if (initialDatabase) {
+      setSelectedSources([initialDatabase]);
+      return;
+    }
+    if (activeParams?.databases && activeParams.databases.length > 0) {
+      setSelectedSources(activeParams.databases);
+    } else {
+      setSelectedSources([]);
+    }
+  }, [initialDatabase, activeDatabasesKey]);
 
   useEffect(() => {
     let active = true;
@@ -101,16 +121,21 @@ export function SearchDiscoveryView({
 
   const availableSources = useMemo(() => {
     const counts = new Map<ResearchDatabaseId, number>();
+    const dbSet = new Set<ResearchDatabaseId>(DEFAULT_DATABASES);
     for (const src of data?.sources ?? []) {
       if (src.status === "ok") {
         counts.set(src.database, src.count);
+        dbSet.add(src.database);
       }
     }
-    return DEFAULT_DATABASES.map((database) => ({
+    for (const db of selectedSources) {
+      dbSet.add(db);
+    }
+    return Array.from(dbSet).map((database) => ({
       database,
       count: counts.get(database) ?? null,
     }));
-  }, [data]);
+  }, [data, selectedSources]);
 
   const filteredPapers = useMemo(() => {
     const raw = data?.papers ?? [];
@@ -138,11 +163,15 @@ export function SearchDiscoveryView({
       ) {
         return false;
       }
-      if (
-        selectedSources.length > 0 &&
-        !selectedSources.includes(paper.source)
-      ) {
-        return false;
+      if (selectedSources.length > 0) {
+        const matchesSource =
+          selectedSources.includes(paper.source) ||
+          Boolean(
+            paper.databaseQueries?.some((q) =>
+              selectedSources.includes(q.database)
+            )
+          );
+        if (!matchesSource) return false;
       }
       return true;
     });

@@ -3,16 +3,30 @@ import { getUserWorkspaces } from "@/utils/workspace.actions";
 import { Box, Flex, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import type { ResearchDatabaseId } from "@/utils/search.actions";
 import { SearchDiscoveryView } from "./search-discovery-view";
 
 export const instant = false;
 
-const page = async () => {
-  const [user, workspaces] = await Promise.all([
+const page = async ({
+  searchParams,
+}: {
+  searchParams?: Promise<{ database?: string | string[] }>;
+}) => {
+  const [user, workspaces, resolvedParams] = await Promise.all([
     getCurrentUser(),
     getUserWorkspaces(),
+    searchParams ?? Promise.resolve({} as { database?: string | string[] }),
   ]);
   if (!user) redirect("/sign-in");
+
+  const rawDb = Array.isArray(resolvedParams?.database)
+    ? resolvedParams.database[0]
+    : resolvedParams?.database;
+  const initialDatabase =
+    typeof rawDb === "string" && rawDb.trim()
+      ? (rawDb.trim() as ResearchDatabaseId)
+      : null;
 
   return (
     <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={10}>
@@ -60,7 +74,10 @@ const page = async () => {
         </Flex>
 
         <Suspense fallback={null}>
-          <SearchDiscoveryView workspaces={workspaces} />
+          <SearchDiscoveryView
+            workspaces={workspaces}
+            initialDatabase={initialDatabase}
+          />
         </Suspense>
       </Stack>
     </Box>
