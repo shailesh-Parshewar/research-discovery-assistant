@@ -279,10 +279,19 @@ export function SearchDiscoveryView({
   };
 
   const focusTopSearch = () => {
+    const currentQuery = activeParams?.query ?? "";
+    window.dispatchEvent(
+      new CustomEvent("scholarstream:edit-search-query", {
+        detail: { query: currentQuery },
+      })
+    );
     const el = document.getElementById(
       "global-paper-search"
     ) as HTMLInputElement | null;
-    el?.focus();
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   };
 
   const handleCopyDbQuery = async (database: string, query: string) => {

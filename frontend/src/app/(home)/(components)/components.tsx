@@ -15,7 +15,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   LuCirclePlus,
   LuCornerDownLeft,
@@ -80,6 +80,31 @@ export const SearchPapers = () => {
   const pathname = usePathname();
   const { activeParams, submitSearch, isFetching } = usePaperSearch();
   const [queryText, setQueryText] = useState(activeParams?.query ?? "");
+
+  useEffect(() => {
+    const handleEditQuery = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      const nextQuery = detail?.query ?? activeParams?.query ?? "";
+      setQueryText(nextQuery);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(
+          "global-paper-search"
+        ) as HTMLInputElement | null;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextQuery.length, nextQuery.length);
+        }
+      });
+    };
+
+    window.addEventListener("scholarstream:edit-search-query", handleEditQuery);
+    return () => {
+      window.removeEventListener(
+        "scholarstream:edit-search-query",
+        handleEditQuery
+      );
+    };
+  }, [activeParams?.query]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
