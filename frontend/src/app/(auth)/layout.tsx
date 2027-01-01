@@ -1,274 +1,179 @@
-import { Box, Flex, Heading, HStack, Stack, Text } from "@chakra-ui/react";
+import { Box, Flex, HStack, Text } from "@chakra-ui/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  LuBookOpen,
-  LuDatabase,
-  LuShieldCheck,
-  LuSparkles,
-  LuUsers,
-} from "react-icons/lu";
+import { LuBookOpen } from "react-icons/lu";
 
-const HIGHLIGHTS = [
-  {
-    icon: LuSparkles,
-    title: "AI-guided hybrid discovery",
-    description:
-      "Ask questions in plain language and get ranked papers with reproducible native database queries.",
-  },
-  {
-    icon: LuDatabase,
-    title: "Full-text paper comparison",
-    description:
-      "Compare methodology, strengths, and limitations side by side from open-access PDFs and HTML.",
-  },
-  {
-    icon: LuUsers,
-    title: "Collaborative workspaces",
-    description:
-      "Organize collections, stage formatted citations, and review papers with role-based access.",
-  },
-];
+function ScholarStreamEmblem() {
+  return (
+    <Box
+      position="relative"
+      w="148px"
+      h="88px"
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      aria-hidden="true"
+    >
+      {/* Subtle orbital ring */}
+      <Box
+        position="absolute"
+        w="122px"
+        h="64px"
+        borderRadius="full"
+        borderWidth="1px"
+        borderStyle="solid"
+        borderColor="accent.muted"
+        opacity={0.75}
+        transform="rotate(-8deg)"
+      />
 
-const SOURCES = [
-  "OpenAlex",
-  "Semantic Scholar",
-  "arXiv",
-  "Crossref",
-  "Europe PMC",
-  "DBLP",
-];
+      {/* Left tilted paper */}
+      <Box
+        position="absolute"
+        left="14px"
+        top="16px"
+        w="38px"
+        h="48px"
+        bg="bg.panel"
+        borderRadius="8px"
+        borderWidth="1px"
+        borderColor="border"
+        boxShadow="card"
+        transform="rotate(-14deg)"
+        p="7px"
+        display="flex"
+        flexDirection="column"
+        gap="5px"
+      >
+        <Box h="2px" w="70%" bg="border" borderRadius="full" />
+        <Box h="2px" w="100%" bg="border" borderRadius="full" />
+        <Box h="2px" w="85%" bg="border" borderRadius="full" />
+      </Box>
+
+      {/* Right tilted paper */}
+      <Box
+        position="absolute"
+        right="14px"
+        top="19px"
+        w="38px"
+        h="48px"
+        bg="bg.panel"
+        borderRadius="8px"
+        borderWidth="1px"
+        borderColor="border"
+        boxShadow="card"
+        transform="rotate(13deg)"
+        p="7px"
+        display="flex"
+        flexDirection="column"
+        gap="5px"
+      >
+        <Box h="2px" w="65%" bg="border" borderRadius="full" />
+        <Box h="2px" w="100%" bg="border" borderRadius="full" />
+        <Box h="2px" w="80%" bg="border" borderRadius="full" />
+      </Box>
+
+      {/* Center sage-tinted book badge */}
+      <Flex
+        position="relative"
+        zIndex={1}
+        boxSize="52px"
+        borderRadius="14px"
+        bg="accent.subtle"
+        borderWidth="1px"
+        borderColor="accent.muted"
+        boxShadow="card"
+        align="center"
+        justify="center"
+        color="accent"
+      >
+        <LuBookOpen size={24} />
+      </Flex>
+    </Box>
+  );
+}
 
 const AuthLayout = ({ children }: { children: ReactNode }) => {
   return (
-    <Flex minH="100dvh" w="full" bg="bg.canvas" direction={{ base: "column", lg: "row" }}>
-      {/* Mobile / Tablet Compact Header */}
+    <Flex direction="column" minH="100dvh" w="full" bg="bg.canvas">
+      {/* Top white header bar */}
       <Flex
         as="header"
-        display={{ base: "flex", lg: "none" }}
         w="full"
-        h="60px"
-        px={{ base: 4, sm: 6 }}
-        bg="bg.sidebar"
+        h="56px"
+        px={{ base: 4, sm: 8 }}
+        bg="bg.panel"
+        borderBottomWidth="1px"
+        borderStyle="solid"
+        borderColor="border"
         align="center"
         justify="space-between"
         flexShrink={0}
       >
         <Link href="/">
-          <HStack gap={2.5} color="white">
-            <Box color="accent.400" flexShrink={0}>
+          <HStack gap={2} align="center">
+            <Box color="accent" flexShrink={0}>
               <LuBookOpen size={20} />
             </Box>
-            <Text fontSize="lg" fontWeight="bold" letterSpacing="tight">
+            <Text
+              fontSize="md"
+              fontWeight="bold"
+              letterSpacing="tight"
+              color="fg.default"
+            >
               ScholarStream
-              <Box as="span" color="accent.400">
+              <Box as="span" color="accent">
                 .
               </Box>
             </Text>
           </HStack>
         </Link>
+
+        <Text
+          fontSize="xs"
+          color="fg.subtle"
+          display={{ base: "none", sm: "block" }}
+        >
+          Research Discovery &amp; Relevance
+        </Text>
       </Flex>
 
-      {/* Desktop Left Brand Panel */}
-      <Flex
-        display={{ base: "none", lg: "flex" }}
-        w={{ lg: "46%", xl: "48%" }}
-        bg="bg.sidebar"
-        color="white"
-        direction="column"
-        justify="space-between"
-        p={{ lg: 10, xl: 14 }}
-        position="relative"
-        overflow="hidden"
-        flexShrink={0}
-      >
-        {/* Subtle Ambient Glows */}
-        <Box
-          position="absolute"
-          top="-120px"
-          right="-100px"
-          boxSize="360px"
-          borderRadius="full"
-          pointerEvents="none"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(104, 158, 126, 0.20) 0%, rgba(104, 158, 126, 0) 70%)",
-          }}
-        />
-        <Box
-          position="absolute"
-          bottom="-140px"
-          left="-80px"
-          boxSize="380px"
-          borderRadius="full"
-          pointerEvents="none"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(93, 129, 157, 0.18) 0%, rgba(93, 129, 157, 0) 70%)",
-          }}
-        />
-
-        {/* Brand Mark */}
-        <Box position="relative" zIndex={1}>
-          <Link href="/">
-            <HStack gap={2.5} w="fit-content">
-              <Flex
-                boxSize={9}
-                borderRadius="control"
-                align="center"
-                justify="center"
-                bg="rgba(130, 180, 151, 0.14)"
-                color="accent.400"
-                borderWidth="1px"
-                borderColor="rgba(130, 180, 151, 0.28)"
-              >
-                <LuBookOpen size={18} />
-              </Flex>
-              <Text
-                fontSize="xl"
-                fontWeight="bold"
-                letterSpacing="tight"
-                color="white"
-              >
-                ScholarStream
-                <Box as="span" color="accent.400">
-                  .
-                </Box>
-              </Text>
-            </HStack>
-          </Link>
-        </Box>
-
-        {/* Center Editorial Pitch & Feature Cards */}
-        <Stack gap={7} maxW="460px" position="relative" zIndex={1} my={8}>
-          <Stack gap={3}>
-            <Text
-              fontSize="xs"
-              fontWeight="semibold"
-              letterSpacing="widest"
-              textTransform="uppercase"
-              color="accent.300"
-            >
-              Small steps. Meaningful discoveries.
-            </Text>
-            <Heading
-              size="3xl"
-              lineHeight="1.15"
-              letterSpacing="tight"
-              color="white"
-            >
-              Your research journey, all in one place
-              <Box as="span" color="accent.400">
-                .
-              </Box>
-            </Heading>
-            <Text fontSize="sm" color="slate.300" lineHeight="relaxed">
-              Search across trusted scholarly databases, inspect why each paper
-              matches your question, and collaborate with your research team.
-            </Text>
-          </Stack>
-
-          <Stack gap={3}>
-            {HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <HStack
-                  key={item.title}
-                  align="start"
-                  gap={3.5}
-                  p={3.5}
-                  borderRadius="card"
-                  borderWidth="1px"
-                  borderColor="rgba(255, 255, 255, 0.08)"
-                  bg="rgba(255, 255, 255, 0.04)"
-                >
-                  <Flex
-                    boxSize={8}
-                    borderRadius="control"
-                    align="center"
-                    justify="center"
-                    bg="rgba(130, 180, 151, 0.14)"
-                    color="accent.300"
-                    flexShrink={0}
-                    mt={0.5}
-                  >
-                    <Icon size={16} />
-                  </Flex>
-                  <Box>
-                    <Text fontSize="sm" fontWeight="semibold" color="white">
-                      {item.title}
-                    </Text>
-                    <Text
-                      fontSize="xs"
-                      color="slate.300"
-                      lineHeight="short"
-                      mt={0.5}
-                    >
-                      {item.description}
-                    </Text>
-                  </Box>
-                </HStack>
-              );
-            })}
-          </Stack>
-        </Stack>
-
-        {/* Bottom Source Strip */}
-        <Stack gap={2} position="relative" zIndex={1}>
-          <Text
-            fontSize="2xs"
-            fontWeight="semibold"
-            letterSpacing="wider"
-            textTransform="uppercase"
-            color="slate.400"
-          >
-            Federated academic sources
-          </Text>
-          <Flex gap={2} flexWrap="wrap">
-            {SOURCES.map((source) => (
-              <Box
-                key={source}
-                px={2.5}
-                py={1}
-                borderRadius="control"
-                fontSize="2xs"
-                fontWeight="medium"
-                color="slate.200"
-                bg="rgba(255, 255, 255, 0.05)"
-                borderWidth="1px"
-                borderColor="rgba(255, 255, 255, 0.08)"
-              >
-                {source}
-              </Box>
-            ))}
-          </Flex>
-        </Stack>
-      </Flex>
-
-      {/* Right Form Panel */}
+      {/* Centered single-column form area (same width for sign-in & sign-up) */}
       <Flex
         flex={1}
         direction="column"
         align="center"
         justify="center"
-        px={{ base: 4, sm: 6, md: 10 }}
-        py={{ base: 8, lg: 12 }}
-        bg="bg.canvas"
+        px={4}
+        py={{ base: 7, md: 10 }}
       >
-        <Box w="full" maxW="440px">
-          {children}
+        <ScholarStreamEmblem />
 
-          <HStack
-            justify="center"
-            gap={1.5}
-            mt={5}
-            color="fg.subtle"
-            fontSize="xs"
-          >
-            <LuShieldCheck size={14} />
-            <Text>Encrypted cookie-based session authentication</Text>
-          </HStack>
+        <Text
+          fontSize="2xs"
+          fontWeight="semibold"
+          letterSpacing="0.16em"
+          textTransform="uppercase"
+          color="fg.muted"
+          mt={2}
+          mb={5}
+          textAlign="center"
+        >
+          A little curiosity. Endless possibilities.
+        </Text>
+
+        <Box w="full" maxW="420px">
+          {children}
         </Box>
+
+        <Text
+          fontSize="xs"
+          color="fg.subtle"
+          mt={6}
+          textAlign="center"
+        >
+          Discover the research that matters. Move knowledge forward.
+        </Text>
       </Flex>
     </Flex>
   );
