@@ -11,12 +11,21 @@ export const instant = false;
 const page = async ({
   searchParams,
 }: {
-  searchParams?: Promise<{ database?: string | string[] }>;
+  searchParams?: Promise<{
+    database?: string | string[];
+    workspaceId?: string | string[];
+  }>;
 }) => {
   const [user, workspaces, resolvedParams] = await Promise.all([
     getCurrentUser(),
     getUserWorkspaces(),
-    searchParams ?? Promise.resolve({} as { database?: string | string[] }),
+    searchParams ??
+      Promise.resolve(
+        {} as {
+          database?: string | string[];
+          workspaceId?: string | string[];
+        }
+      ),
   ]);
   if (!user) redirect("/sign-in");
 
@@ -27,6 +36,14 @@ const page = async ({
     typeof rawDb === "string" && rawDb.trim()
       ? (rawDb.trim() as ResearchDatabaseId)
       : null;
+
+  const rawWsId = Array.isArray(resolvedParams?.workspaceId)
+    ? resolvedParams.workspaceId[0]
+    : resolvedParams?.workspaceId;
+  const parsedWsId =
+    typeof rawWsId === "string" && rawWsId.trim() ? Number(rawWsId) : NaN;
+  const initialWorkspaceId =
+    Number.isInteger(parsedWsId) && parsedWsId > 0 ? parsedWsId : null;
 
   return (
     <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={10}>
@@ -77,6 +94,7 @@ const page = async ({
           <SearchDiscoveryView
             workspaces={workspaces}
             initialDatabase={initialDatabase}
+            initialWorkspaceId={initialWorkspaceId}
           />
         </Suspense>
       </Stack>

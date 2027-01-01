@@ -1,6 +1,9 @@
 "use client";
 import { fetchBookmarks } from "@/utils/bookmark.actions";
-import { usePaperSearch } from "@/utils/use-paper-search";
+import {
+  getActiveSearchWorkspaceId,
+  usePaperSearch,
+} from "@/utils/use-paper-search";
 import {
   Box,
   Breadcrumb,
@@ -109,9 +112,14 @@ export const SearchPapers = () => {
   const runSearch = () => {
     const trimmed = queryText.trim();
     if (!trimmed) return;
-    submitSearch({
-      ...(activeParams ?? {}),
+    const scopedWorkspaceId = getActiveSearchWorkspaceId();
+    const { workspaceId: _ignored, ...restActive } = activeParams ?? {
       query: trimmed,
+    };
+    submitSearch({
+      ...restActive,
+      query: trimmed,
+      ...(scopedWorkspaceId ? { workspaceId: scopedWorkspaceId } : {}),
     });
     const currentPath =
       typeof window !== "undefined" ? window.location.pathname : pathname;

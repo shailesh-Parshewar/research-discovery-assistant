@@ -5,7 +5,11 @@ import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import { saveActivePaperForView } from "@/utils/paper-view";
 import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
-import { usePaperSearch } from "@/utils/use-paper-search";
+import {
+  getActiveSearchWorkspaceId,
+  setActiveSearchWorkspaceId,
+  usePaperSearch,
+} from "@/utils/use-paper-search";
 import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
 import {
   Badge,
@@ -64,9 +68,11 @@ function getPaperKey(paper: NormalizedPaper): string {
 export function SearchDiscoveryView({
   workspaces = [],
   initialDatabase = null,
+  initialWorkspaceId = null,
 }: {
   workspaces?: UserWorkspaceMembership[];
   initialDatabase?: ResearchDatabaseId | null;
+  initialWorkspaceId?: number | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -93,6 +99,36 @@ export function SearchDiscoveryView({
   );
   const [sortBy, setSortBy] = useState<SortMode>("relevant");
   const [showDbQueries, setShowDbQueries] = useState(false);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<number | null>(
+    () =>
+      initialWorkspaceId ??
+      activeParams?.workspaceId ??
+      getActiveSearchWorkspaceId()
+  );
+
+  useEffect(() => {
+    if (initialWorkspaceId !== null) {
+      setSelectedWorkspaceId(initialWorkspaceId);
+      setActiveSearchWorkspaceId(initialWorkspaceId);
+    }
+  }, [initialWorkspaceId]);
+
+  const handleWorkspaceScopeChange = (value: string) => {
+    const nextId = value ? Number(value) : null;
+    const resolved =
+      nextId !== null && Number.isInteger(nextId) && nextId > 0
+        ? nextId
+        : null;
+    setSelectedWorkspaceId(resolved);
+    setActiveSearchWorkspaceId(resolved);
+  };
+
+  const selectedWorkspaceName = useMemo(
+    () =>
+      workspaces.find((m) => m.workSpace.id === selectedWorkspaceId)?.workSpace
+        .name ?? null,
+    [workspaces, selectedWorkspaceId]
+  );
 
   const activeDatabasesKey = activeParams?.databases?.join(",") ?? "";
   useEffect(() => {
@@ -211,6 +247,7 @@ export function SearchDiscoveryView({
     return {
       query,
       searchMode: mode,
+      ...(selectedWorkspaceId ? { workspaceId: selectedWorkspaceId } : {}),
       ...(openAccessOnly ? { openAccessOnly: true } : {}),
       ...(parsedFrom && !Number.isNaN(parsedFrom)
         ? { fromYear: parsedFrom }
@@ -340,7 +377,10 @@ export function SearchDiscoveryView({
   };
 
   const handleQuickPrompt = (sampleQuery: string) => {
-    submitSearch({ query: sampleQuery });
+    submitSearch({
+      query: sampleQuery,
+      ...(selectedWorkspaceId ? { workspaceId: selectedWorkspaceId } : {}),
+    });
   };
 
   return (
@@ -404,7 +444,30 @@ export function SearchDiscoveryView({
           </Box>
         </HStack>
 
-        <HStack gap={2} flexShrink={0}>
+        <HStack gap={2} flexShrink={0} flexWrap="wrap">
+          {workspaces.length > 0 ? (
+            <Box minW="175px">
+              <NativeSelect.Root size="sm">
+                <NativeSelect.Field
+                  aria-label="Search workspace scope"
+                  value={selectedWorkspaceId ? String(selectedWorkspaceId) : ""}
+                  onChange={(e) => handleWorkspaceScopeChange(e.target.value)}
+                  style={{ appearance: "none", WebkitAppearance: "none" }}
+                >
+                  <option value="">Personal search</option>
+                  {workspaces.map((membership) => (
+                    <option
+                      key={membership.workSpace.id}
+                      value={String(membership.workSpace.id)}
+                    >
+                      {membership.workSpace.name}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Box>
+          ) : null}
           <Link href="/search-history">
             <Button size="sm" variant="ghost">
               History
@@ -415,6 +478,20 @@ export function SearchDiscoveryView({
           </Button>
         </HStack>
       </Flex>
+
+      {selectedWorkspaceName ? (
+        <Text fontSize="xs" color="fg.muted" mt={-3}>
+          Searches are linked to workspace{" "}
+          <Text as="span" fontWeight="semibold" color="info">
+            {selectedWorkspaceName}
+          </Text>{" "}
+          and protected from deletion in Search History. Switch back to{" "}
+          <Text as="span" fontWeight="medium" color="fg.default">
+            Personal search
+          </Text>{" "}
+          above to turn this off.
+        </Text>
+      ) : null}
 
       {/* Database Queries Used Panel */}
       {data && data.sources.length > 0 ? (
