@@ -4,6 +4,7 @@ import { ErrorBanner } from "@/components/ui/error-banner";
 import { toaster } from "@/components/ui/toaster";
 import {
   fetchSearchHistoryApi,
+  type ResearchDatabaseId,
   type SearchHistoryItem,
 } from "@/utils/search.actions";
 import { usePaperSearch } from "@/utils/use-paper-search";
@@ -22,14 +23,16 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LuArrowRight,
   LuClock,
   LuCopy,
+  LuDatabase,
   LuHistory,
   LuSearch,
   LuSparkles,
+  LuX,
 } from "react-icons/lu";
 
 function formatDate(iso: string): string {
@@ -47,12 +50,24 @@ export function SearchHistoryView() {
   const router = useRouter();
   const { submitSearch } = usePaperSearch();
   const [filterText, setFilterText] = useState("");
+  const [selectedItem, setSelectedItem] = useState<SearchHistoryItem | null>(
+    null
+  );
 
   const historyQuery = useQuery<SearchHistoryItem[], Error>({
     queryKey: ["search-history"],
     queryFn: () => fetchSearchHistoryApi(50),
     staleTime: 30 * 1000,
   });
+
+  useEffect(() => {
+    if (!selectedItem) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedItem(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedItem]);
 
   const filteredItems = useMemo(() => {
     const items = historyQuery.data ?? [];
@@ -61,8 +76,17 @@ export function SearchHistoryView() {
     return items.filter((item) => item.queryText.toLowerCase().includes(q));
   }, [historyQuery.data, filterText]);
 
-  const handleOpenQuery = (item: SearchHistoryItem) => {
+  const handleRunSearch = (
+    item: SearchHistoryItem,
+    onlyDatabase?: ResearchDatabaseId
+  ) => {
     const filters = item.filtersJson ?? {};
+    const databases = onlyDatabase
+      ? [onlyDatabase]
+      : filters.databases && filters.databases.length > 0
+        ? filters.databases
+        : undefined;
+
     submitSearch({
       query: item.queryText,
       ...(item.workspaceId ? { workspaceId: item.workspaceId } : {}),
@@ -70,12 +94,16 @@ export function SearchHistoryView() {
       ...(filters.openAccessOnly ? { openAccessOnly: true } : {}),
       ...(filters.fromYear ? { fromYear: filters.fromYear } : {}),
       ...(filters.toYear ? { toYear: filters.toYear } : {}),
-      ...(filters.databases && filters.databases.length > 0
-        ? { databases: filters.databases }
-        : {}),
+      ...(databases ? { databases } : {}),
       ...(filters.limit ? { limit: filters.limit } : {}),
     });
-    router.push("/search");
+
+    setSelectedItem(null);
+    router.push(
+      onlyDatabase
+        ? `/search?database=${encodeURIComponent(onlyDatabase)}`
+        : "/search"
+    );
   };
 
   const handleCopyDbQuery = async (
@@ -89,6 +117,7 @@ export function SearchHistoryView() {
       toaster.create({
         type: "success",
         title: `${database} query copied`,
+        description: "Paste directly into that database's search.",
       });
     } catch {
       toaster.create({
@@ -130,8 +159,8 @@ export function SearchHistoryView() {
               </Box>
             </Heading>
             <Text fontSize="sm" color="fg.muted" maxW="xl">
-              Revisit any past research query. Clicking a query opens it
-              directly in Search &amp; Discovery with its saved filters.
+              Click any past query to inspect its executed database queries and
+              view papers matched from a specific database.
             </Text>
           </Stack>
 
@@ -253,6 +282,8 @@ export function SearchHistoryView() {
           <Stack gap={3}>
             {filteredItems.map((item) => {
               const mode = item.filtersJson?.searchMode ?? "semantic";
+              const dbCount = item.databaseQueries?.length ?? 0;
+
               return (
                 <Flex
                   key={item.id}
@@ -272,7 +303,7 @@ export function SearchHistoryView() {
                     boxShadow: "elevated",
                   }}
                   transition="border-color 150ms ease, box-shadow 150ms ease"
-                  onClick={() => handleOpenQuery(item)}
+                  onClick={() => setSelectedItem(item)}
                 >
                   <Stack gap={1.5} flex={1}>
                     <HStack gap={2} flexWrap="wrap">
@@ -327,6 +358,14 @@ export function SearchHistoryView() {
                         {item.resultCount} result
                         {item.resultCount === 1 ? "" : "s"}
                       </Text>
+                      {dbCount > 0 ? (
+                        <HStack gap={1}>
+                          <LuDatabase size={12} />
+                          <Text>
+                            {dbCount} database quer{dbCount === 1 ? "y" : "ies"}
+                          </Text>
+                        </HStack>
+                      ) : null}
                       {item.filtersJson?.openAccessOnly ? (
                         <Text>· Open access</Text>
                       ) : null}
@@ -334,65 +373,10 @@ export function SearchHistoryView() {
                         <Text>· From {item.filtersJson.fromYear}</Text>
                       ) : null}
                     </HStack>
-
-                    {item.databaseQueries && item.databaseQueries.length > 0 ? (
-                      <Stack gap={1.5} pt={1.5}>
-                        {item.databaseQueries.map((entry, idx) => (
-                          <Flex
-                            key={`${entry.database}-${idx}`}
-                            align="center"
-                            gap={2}
-                            p={2}
-                            borderRadius="control"
-                            bg="bg.canvas"
-                            borderWidth="1px"
-                            borderColor="border.subtle"
-                            justify="space-between"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <HStack gap={2} minW={0} flex={1}>
-                              <Badge
-                                bg="info.subtle"
-                                color="info"
-                                borderRadius="control"
-                                px={1.5}
-                                py={0.5}
-                                fontSize="2xs"
-                                flexShrink={0}
-                              >
-                                {entry.database}
-                              </Badge>
-                              <Text
-                                fontSize="2xs"
-                                fontFamily="mono"
-                                color="fg.muted"
-                                truncate
-                              >
-                                {entry.query}
-                              </Text>
-                            </HStack>
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              flexShrink={0}
-                              onClick={(e) =>
-                                void handleCopyDbQuery(
-                                  e,
-                                  entry.database,
-                                  entry.query
-                                )
-                              }
-                            >
-                              <LuCopy size={12} />
-                            </Button>
-                          </Flex>
-                        ))}
-                      </Stack>
-                    ) : null}
                   </Stack>
 
                   <Button size="xs" variant="outline" flexShrink={0}>
-                    Run Search <LuArrowRight size={13} />
+                    View Queries <LuDatabase size={13} />
                   </Button>
                 </Flex>
               );
@@ -400,6 +384,214 @@ export function SearchHistoryView() {
           </Stack>
         )}
       </Stack>
+
+      {/* Database Queries Modal */}
+      {selectedItem ? (
+        <Flex
+          position="fixed"
+          inset={0}
+          zIndex={60}
+          bg="blackAlpha.600"
+          align="center"
+          justify="center"
+          p={4}
+          onClick={() => setSelectedItem(null)}
+        >
+          <Box
+            layerStyle="surface"
+            bg="bg.panel"
+            w="full"
+            maxW="2xl"
+            maxH="85dvh"
+            overflowY="auto"
+            p={6}
+            borderWidth="1px"
+            borderColor="border"
+            boxShadow="elevated"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Stack gap={5}>
+              <Flex justify="space-between" align="start" gap={3}>
+                <HStack gap={3} align="start">
+                  <Flex
+                    boxSize={10}
+                    borderRadius="control"
+                    align="center"
+                    justify="center"
+                    bg="accent.subtle"
+                    color="accent"
+                    flexShrink={0}
+                  >
+                    <LuDatabase size={18} />
+                  </Flex>
+                  <Box>
+                    <Heading size="md" color="fg.default">
+                      Database Queries Executed
+                    </Heading>
+                    <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                      For search:{" "}
+                      <Text as="span" fontWeight="semibold" color="fg.default">
+                        &ldquo;{selectedItem.queryText}&rdquo;
+                      </Text>
+                    </Text>
+                    <HStack gap={2} mt={1.5} flexWrap="wrap">
+                      <Text fontSize="2xs" color="fg.subtle">
+                        {formatDate(selectedItem.createdAt)} ·{" "}
+                        {selectedItem.resultCount} result
+                        {selectedItem.resultCount === 1 ? "" : "s"}
+                      </Text>
+                      {selectedItem.workspaceName ? (
+                        <Badge
+                          bg="info.subtle"
+                          color="info"
+                          borderWidth="1px"
+                          borderColor="border"
+                          borderRadius="control"
+                          px={1.5}
+                          py={0.5}
+                          fontSize="2xs"
+                        >
+                          {selectedItem.workspaceName}
+                        </Badge>
+                      ) : null}
+                    </HStack>
+                  </Box>
+                </HStack>
+
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  aria-label="Close modal"
+                  onClick={() => setSelectedItem(null)}
+                >
+                  <LuX size={16} />
+                </Button>
+              </Flex>
+
+              {selectedItem.databaseQueries &&
+              selectedItem.databaseQueries.length > 0 ? (
+                <Stack gap={2.5}>
+                  <Text fontSize="xs" color="fg.muted">
+                    Click any database query below to view only papers matched
+                    by that database in Search &amp; Discovery.
+                  </Text>
+                  {selectedItem.databaseQueries.map((entry, idx) => (
+                    <Box
+                      key={`${entry.database}-${idx}`}
+                      p={3.5}
+                      borderRadius="control"
+                      bg="bg.canvas"
+                      borderWidth="1px"
+                      borderStyle="solid"
+                      borderColor="border"
+                      cursor="pointer"
+                      _hover={{
+                        borderColor: "border.hover",
+                        bg: "bg.subtle",
+                      }}
+                      transition="all 150ms ease"
+                      onClick={() =>
+                        handleRunSearch(selectedItem, entry.database)
+                      }
+                    >
+                      <Flex
+                        justify="space-between"
+                        align={{ base: "start", sm: "center" }}
+                        direction={{ base: "column", sm: "row" }}
+                        gap={2}
+                        mb={2}
+                      >
+                        <HStack gap={2} flexWrap="wrap">
+                          <Badge
+                            bg="info.subtle"
+                            color="info"
+                            borderWidth="1px"
+                            borderColor="border"
+                            borderRadius="control"
+                            px={2}
+                            py={0.5}
+                            fontSize="2xs"
+                            fontWeight="semibold"
+                          >
+                            {entry.database}
+                          </Badge>
+                          <Text fontSize="2xs" color="accent" fontWeight="medium">
+                            View results <Box as="span">&rarr;</Box>
+                          </Text>
+                        </HStack>
+
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={(e) =>
+                            void handleCopyDbQuery(
+                              e,
+                              entry.database,
+                              entry.query
+                            )
+                          }
+                        >
+                          <LuCopy size={12} />
+                          Copy
+                        </Button>
+                      </Flex>
+
+                      <Text
+                        fontSize="xs"
+                        fontFamily="mono"
+                        color="fg.default"
+                        whiteSpace="pre-wrap"
+                        wordBreak="break-word"
+                      >
+                        {entry.query}
+                      </Text>
+                    </Box>
+                  ))}
+                </Stack>
+              ) : (
+                <Box
+                  p={5}
+                  borderRadius="control"
+                  bg="bg.canvas"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  textAlign="center"
+                >
+                  <Text fontSize="xs" color="fg.muted">
+                    No database-specific queries were recorded for this search
+                    run.
+                  </Text>
+                </Box>
+              )}
+
+              <Flex
+                justify="space-between"
+                align="center"
+                pt={3}
+                borderTopWidth="1px"
+                borderColor="border.subtle"
+                flexWrap="wrap"
+                gap={2}
+              >
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedItem(null)}
+                >
+                  Close
+                </Button>
+                <Button
+                  size="sm"
+                  variant="solid"
+                  onClick={() => handleRunSearch(selectedItem)}
+                >
+                  Run Full Search <LuArrowRight size={14} />
+                </Button>
+              </Flex>
+            </Stack>
+          </Box>
+        </Flex>
+      ) : null}
     </Box>
   );
 }
