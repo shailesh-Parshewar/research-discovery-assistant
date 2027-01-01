@@ -393,7 +393,7 @@ const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
                       ) : null}
                     </Field.Root>
 
-                    {isSignUp ? (
+                    {isSignUp && field.state.value.length > 0 ? (
                       <Box
                         p={3}
                         borderRadius="control"
