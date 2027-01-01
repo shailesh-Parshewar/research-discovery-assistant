@@ -31,6 +31,7 @@ import {
   LuCopy,
   LuDatabase,
   LuHistory,
+  LuLock,
   LuSearch,
   LuSparkles,
   LuTrash2,
@@ -426,7 +427,16 @@ export function SearchHistoryView() {
                       >
                         <LuTrash2 size={13} />
                       </Button>
-                    ) : null}
+                    ) : (
+                      <Box
+                        color="fg.subtle"
+                        px={1.5}
+                        title="Workspace-linked query — protected from deletion"
+                        aria-label="Protected workspace query"
+                      >
+                        <LuLock size={13} />
+                      </Box>
+                    )}
                     <Button size="xs" variant="outline">
                       View Queries <LuDatabase size={13} />
                     </Button>
