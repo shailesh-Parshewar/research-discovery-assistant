@@ -155,3 +155,36 @@ export async function fetchSearchHistoryApi(
 
   return Array.isArray(payload?.data) ? payload.data : [];
 }
+
+/**
+ * Deletes a personal (non-workspace) search history entry via `DELETE /api/search/history/:id`.
+ */
+export async function deleteSearchHistoryApi(
+  id: number
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`/api/search/history/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    if (res.ok) {
+      return { ok: true };
+    }
+
+    const payload = (await res.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+
+    return {
+      ok: false,
+      error:
+        payload?.error || "Could not remove this search query. Please try again.",
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Unable to reach the server. Please try again.",
+    };
+  }
+}

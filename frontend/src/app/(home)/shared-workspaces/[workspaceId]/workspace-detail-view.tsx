@@ -568,7 +568,7 @@ export function WorkspaceDetailView({
                 {showAddForm ? "Cancel" : "Add Citation Link"}
               </Button>
             </Can>
-            <Link href="/search">
+            <Link href={`/search?workspaceId=${workspace.id}`}>
               <Button size="sm" variant="solid">
                 Discover Research <LuArrowRight size={14} />
               </Button>

@@ -41,6 +41,35 @@ describe("notification.actions", () => {
     );
   });
 
+  it("fetchNotifications accepts backend { message: 'ok', data } without ok flag", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            message: "ok",
+            data: [
+              {
+                id: 2,
+                userId: 10,
+                type: "paper_added",
+                status: "unread",
+                title: "New paper in NLP Lab",
+                message: "Alice added a paper.",
+                createdAt: "2027-01-01T10:00:00.000Z",
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      )
+    );
+
+    const items = await fetchNotifications();
+    expect(items).toHaveLength(1);
+    expect(items[0]?.type).toBe("paper_added");
+  });
+
   it("fetchNotifications returns empty array on non-OK or network failure", async () => {
     vi.stubGlobal(
       "fetch",

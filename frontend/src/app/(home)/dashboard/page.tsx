@@ -22,7 +22,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   LuArrowRight,
-  LuBell,
   LuBookOpen,
   LuClock,
   LuFolder,
@@ -32,6 +31,11 @@ import {
   LuSparkles,
   LuUsers,
 } from "react-icons/lu";
+import {
+  DashboardAlertsProvider,
+  RecentActivityCard,
+  UnreadAlertsStatCard,
+} from "./dashboard-notifications-client";
 
 export const instant = false;
 
@@ -125,9 +129,6 @@ const page = async () => {
   if (!user) redirect("/sign-in");
 
   const { bookmarks, searchHistory, notifications } = dashboardData;
-  const unreadNotifications = notifications.filter(
-    (n) => n.status === "unread"
-  ).length;
 
   const statCards = [
     {
@@ -154,19 +155,10 @@ const page = async () => {
       href: "/search-history",
       highlighted: false,
     },
-    {
-      label: "Unread Alerts",
-      value: formatCount(unreadNotifications),
-      hint: `${notifications.length} total notifications`,
-      icon: LuBell,
-      href: "/shared-workspaces",
-      highlighted: false,
-    },
   ];
 
   const recentQueries = searchHistory.slice(0, 4);
   const recentBookmarks = bookmarks.slice(0, 4);
-  const recentAlerts = notifications.slice(0, 4);
 
   return (
     <Box maxW="7xl" mx="auto" px={{ base: 4, md: 8 }} pt={3} pb={10}>
@@ -205,60 +197,63 @@ const page = async () => {
           </HStack>
         </Flex>
 
-        {/* Stat Cards */}
-        <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} gap={4}>
-          {statCards.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Link key={stat.label} href={stat.href}>
-                <Box
-                  layerStyle="surface"
-                  bg="bg.panel"
-                  h="full"
-                  p={5}
-                  borderWidth="1px"
-                  borderStyle="solid"
-                  borderColor={stat.highlighted ? "accent.muted" : "border"}
-                  _hover={{
-                    borderColor: "border.hover",
-                    boxShadow: "elevated",
-                  }}
-                  transition="border-color 150ms ease, box-shadow 150ms ease"
-                >
-                  <Flex justify="space-between" align="center" mb={4}>
-                    <Flex
-                      boxSize={9}
-                      borderRadius="control"
-                      align="center"
-                      justify="center"
-                      bg={stat.highlighted ? "accent.subtle" : "bg.subtle"}
-                      color={stat.highlighted ? "accent" : "fg.muted"}
-                    >
-                      <Icon size={18} />
-                    </Flex>
-                    <Box color="fg.subtle">
-                      <LuArrowRight size={14} />
-                    </Box>
-                  </Flex>
-                  <Text fontSize="3xl" fontWeight="bold" color="fg.default">
-                    {stat.value}
-                  </Text>
-                  <Text
-                    fontSize="sm"
-                    fontWeight="semibold"
-                    color="fg.default"
-                    mt={1}
+        {/* Stat Cards + Main Content Grid wrapped for shared Notifications modal state */}
+        <DashboardAlertsProvider initialNotifications={notifications}>
+          {/* Stat Cards */}
+          <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} gap={4}>
+            {statCards.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <Link key={stat.label} href={stat.href}>
+                  <Box
+                    layerStyle="surface"
+                    bg="bg.panel"
+                    h="full"
+                    p={5}
+                    borderWidth="1px"
+                    borderStyle="solid"
+                    borderColor={stat.highlighted ? "accent.muted" : "border"}
+                    _hover={{
+                      borderColor: "border.hover",
+                      boxShadow: "elevated",
+                    }}
+                    transition="border-color 150ms ease, box-shadow 150ms ease"
                   >
-                    {stat.label}
-                  </Text>
-                  <Text fontSize="xs" color="fg.muted">
-                    {stat.hint}
-                  </Text>
-                </Box>
-              </Link>
-            );
-          })}
-        </SimpleGrid>
+                    <Flex justify="space-between" align="center" mb={4}>
+                      <Flex
+                        boxSize={9}
+                        borderRadius="control"
+                        align="center"
+                        justify="center"
+                        bg={stat.highlighted ? "accent.subtle" : "bg.subtle"}
+                        color={stat.highlighted ? "accent" : "fg.muted"}
+                      >
+                        <Icon size={18} />
+                      </Flex>
+                      <Box color="fg.subtle">
+                        <LuArrowRight size={14} />
+                      </Box>
+                    </Flex>
+                    <Text fontSize="3xl" fontWeight="bold" color="fg.default">
+                      {stat.value}
+                    </Text>
+                    <Text
+                      fontSize="sm"
+                      fontWeight="semibold"
+                      color="fg.default"
+                      mt={1}
+                    >
+                      {stat.label}
+                    </Text>
+                    <Text fontSize="xs" color="fg.muted">
+                      {stat.hint}
+                    </Text>
+                  </Box>
+                </Link>
+              );
+            })}
+            <UnreadAlertsStatCard />
+          </SimpleGrid>
 
         {/* Main Content Grid */}
         <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
@@ -541,92 +536,11 @@ const page = async () => {
               </Box>
 
               {/* Recent Activity (Live Notifications) */}
-              <Box
-                layerStyle="surface"
-                bg="bg.panel"
-                p={5}
-                borderWidth="1px"
-                borderStyle="solid"
-                borderColor="border"
-              >
-                <Flex justify="space-between" align="center" mb={4}>
-                  <Heading size="md" color="fg.default">
-                    Recent Activity
-                  </Heading>
-                  {unreadNotifications > 0 ? (
-                    <Badge
-                      bg="accent.subtle"
-                      color="accent"
-                      borderRadius="control"
-                      px={2}
-                      py={0.5}
-                      fontSize="2xs"
-                    >
-                      {unreadNotifications} unread
-                    </Badge>
-                  ) : null}
-                </Flex>
-
-                {recentAlerts.length === 0 ? (
-                  <Box
-                    p={4}
-                    borderRadius="control"
-                    borderWidth="1px"
-                    borderColor="border.subtle"
-                    bg="bg.canvas"
-                    textAlign="center"
-                  >
-                    <Text fontSize="xs" color="fg.muted">
-                      You&apos;re all caught up. Workspace invites and added
-                      papers appear here.
-                    </Text>
-                  </Box>
-                ) : (
-                  <Stack gap={2.5}>
-                    {recentAlerts.map((alert) => (
-                      <Link
-                        key={alert.id}
-                        href={alert.link || "/shared-workspaces"}
-                      >
-                        <Box
-                          p={3}
-                          borderRadius="control"
-                          borderWidth="1px"
-                          borderColor={
-                            alert.status === "unread"
-                              ? "accent.muted"
-                              : "border.subtle"
-                          }
-                          bg={
-                            alert.status === "unread"
-                              ? "accent.subtle"
-                              : "bg.canvas"
-                          }
-                        >
-                          <Text
-                            fontSize="xs"
-                            fontWeight="semibold"
-                            color="fg.default"
-                          >
-                            {alert.title}
-                          </Text>
-                          <Text
-                            fontSize="2xs"
-                            color="fg.muted"
-                            mt={0.5}
-                            lineClamp={2}
-                          >
-                            {alert.message}
-                          </Text>
-                        </Box>
-                      </Link>
-                    ))}
-                  </Stack>
-                )}
-              </Box>
+              <RecentActivityCard />
             </Stack>
           </GridItem>
         </Grid>
+        </DashboardAlertsProvider>
 
         {/* Recent Workspaces */}
         <Box>

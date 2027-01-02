@@ -10,6 +10,40 @@ import {
 
 const ACTIVE_SEARCH_PARAMS_KEY = ["paper-search-active-params"] as const;
 const SEARCH_STORAGE_KEY = "scholarstream:paper-search-cache";
+const SEARCH_WORKSPACE_SCOPE_KEY = "scholarstream:active-search-workspace";
+
+export function getActiveSearchWorkspaceId(): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SEARCH_WORKSPACE_SCOPE_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveSearchWorkspaceId(workspaceId: number | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (workspaceId && Number.isInteger(workspaceId) && workspaceId > 0) {
+      window.sessionStorage.setItem(
+        SEARCH_WORKSPACE_SCOPE_KEY,
+        String(workspaceId)
+      );
+    } else {
+      window.sessionStorage.removeItem(SEARCH_WORKSPACE_SCOPE_KEY);
+    }
+    window.dispatchEvent(
+      new CustomEvent("scholarstream:search-workspace-changed", {
+        detail: { workspaceId: workspaceId ?? null },
+      })
+    );
+  } catch {
+    // Ignore storage quota or serialization errors
+  }
+}
 
 type PersistedSearchCache = {
   params: SearchPapersParams;

@@ -5,7 +5,11 @@ import { toaster } from "@/components/ui/toaster";
 import { fetchBookmarks, toggleBookmarkApi } from "@/utils/bookmark.actions";
 import { saveActivePaperForView } from "@/utils/paper-view";
 import type { NormalizedPaper, ResearchDatabaseId } from "@/utils/search.actions";
-import { usePaperSearch } from "@/utils/use-paper-search";
+import {
+  getActiveSearchWorkspaceId,
+  setActiveSearchWorkspaceId,
+  usePaperSearch,
+} from "@/utils/use-paper-search";
 import type { UserWorkspaceMembership } from "@/utils/workspace.actions";
 import {
   Badge,
@@ -63,8 +67,12 @@ function getPaperKey(paper: NormalizedPaper): string {
 
 export function SearchDiscoveryView({
   workspaces = [],
+  initialDatabase = null,
+  initialWorkspaceId = null,
 }: {
   workspaces?: UserWorkspaceMembership[];
+  initialDatabase?: ResearchDatabaseId | null;
+  initialWorkspaceId?: number | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -82,10 +90,58 @@ export function SearchDiscoveryView({
   const [fromYear, setFromYear] = useState<string>("");
   const [toYear, setToYear] = useState<string>("");
   const [selectedSources, setSelectedSources] = useState<ResearchDatabaseId[]>(
-    []
+    () =>
+      initialDatabase
+        ? [initialDatabase]
+        : activeParams?.databases && activeParams.databases.length > 0
+          ? activeParams.databases
+          : []
   );
   const [sortBy, setSortBy] = useState<SortMode>("relevant");
   const [showDbQueries, setShowDbQueries] = useState(false);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<number | null>(
+    () =>
+      initialWorkspaceId ??
+      activeParams?.workspaceId ??
+      getActiveSearchWorkspaceId()
+  );
+
+  useEffect(() => {
+    if (initialWorkspaceId !== null) {
+      setSelectedWorkspaceId(initialWorkspaceId);
+      setActiveSearchWorkspaceId(initialWorkspaceId);
+    }
+  }, [initialWorkspaceId]);
+
+  const handleWorkspaceScopeChange = (value: string) => {
+    const nextId = value ? Number(value) : null;
+    const resolved =
+      nextId !== null && Number.isInteger(nextId) && nextId > 0
+        ? nextId
+        : null;
+    setSelectedWorkspaceId(resolved);
+    setActiveSearchWorkspaceId(resolved);
+  };
+
+  const selectedWorkspaceName = useMemo(
+    () =>
+      workspaces.find((m) => m.workSpace.id === selectedWorkspaceId)?.workSpace
+        .name ?? null,
+    [workspaces, selectedWorkspaceId]
+  );
+
+  const activeDatabasesKey = activeParams?.databases?.join(",") ?? "";
+  useEffect(() => {
+    if (initialDatabase) {
+      setSelectedSources([initialDatabase]);
+      return;
+    }
+    if (activeParams?.databases && activeParams.databases.length > 0) {
+      setSelectedSources(activeParams.databases);
+    } else {
+      setSelectedSources([]);
+    }
+  }, [initialDatabase, activeDatabasesKey]);
 
   useEffect(() => {
     let active = true;
@@ -101,16 +157,21 @@ export function SearchDiscoveryView({
 
   const availableSources = useMemo(() => {
     const counts = new Map<ResearchDatabaseId, number>();
+    const dbSet = new Set<ResearchDatabaseId>(DEFAULT_DATABASES);
     for (const src of data?.sources ?? []) {
       if (src.status === "ok") {
         counts.set(src.database, src.count);
+        dbSet.add(src.database);
       }
     }
-    return DEFAULT_DATABASES.map((database) => ({
+    for (const db of selectedSources) {
+      dbSet.add(db);
+    }
+    return Array.from(dbSet).map((database) => ({
       database,
       count: counts.get(database) ?? null,
     }));
-  }, [data]);
+  }, [data, selectedSources]);
 
   const filteredPapers = useMemo(() => {
     const raw = data?.papers ?? [];
@@ -138,11 +199,15 @@ export function SearchDiscoveryView({
       ) {
         return false;
       }
-      if (
-        selectedSources.length > 0 &&
-        !selectedSources.includes(paper.source)
-      ) {
-        return false;
+      if (selectedSources.length > 0) {
+        const matchesSource =
+          selectedSources.includes(paper.source) ||
+          Boolean(
+            paper.databaseQueries?.some((q) =>
+              selectedSources.includes(q.database)
+            )
+          );
+        if (!matchesSource) return false;
       }
       return true;
     });
@@ -182,6 +247,7 @@ export function SearchDiscoveryView({
     return {
       query,
       searchMode: mode,
+      ...(selectedWorkspaceId ? { workspaceId: selectedWorkspaceId } : {}),
       ...(openAccessOnly ? { openAccessOnly: true } : {}),
       ...(parsedFrom && !Number.isNaN(parsedFrom)
         ? { fromYear: parsedFrom }
@@ -279,10 +345,19 @@ export function SearchDiscoveryView({
   };
 
   const focusTopSearch = () => {
+    const currentQuery = activeParams?.query ?? "";
+    window.dispatchEvent(
+      new CustomEvent("scholarstream:edit-search-query", {
+        detail: { query: currentQuery },
+      })
+    );
     const el = document.getElementById(
       "global-paper-search"
     ) as HTMLInputElement | null;
-    el?.focus();
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   };
 
   const handleCopyDbQuery = async (database: string, query: string) => {
@@ -302,7 +377,10 @@ export function SearchDiscoveryView({
   };
 
   const handleQuickPrompt = (sampleQuery: string) => {
-    submitSearch({ query: sampleQuery });
+    submitSearch({
+      query: sampleQuery,
+      ...(selectedWorkspaceId ? { workspaceId: selectedWorkspaceId } : {}),
+    });
   };
 
   return (
@@ -366,7 +444,30 @@ export function SearchDiscoveryView({
           </Box>
         </HStack>
 
-        <HStack gap={2} flexShrink={0}>
+        <HStack gap={2} flexShrink={0} flexWrap="wrap">
+          {workspaces.length > 0 ? (
+            <Box minW="175px">
+              <NativeSelect.Root size="sm">
+                <NativeSelect.Field
+                  aria-label="Search workspace scope"
+                  value={selectedWorkspaceId ? String(selectedWorkspaceId) : ""}
+                  onChange={(e) => handleWorkspaceScopeChange(e.target.value)}
+                  style={{ appearance: "none", WebkitAppearance: "none" }}
+                >
+                  <option value="">Personal search</option>
+                  {workspaces.map((membership) => (
+                    <option
+                      key={membership.workSpace.id}
+                      value={String(membership.workSpace.id)}
+                    >
+                      {membership.workSpace.name}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Box>
+          ) : null}
           <Link href="/search-history">
             <Button size="sm" variant="ghost">
               History
@@ -377,6 +478,20 @@ export function SearchDiscoveryView({
           </Button>
         </HStack>
       </Flex>
+
+      {selectedWorkspaceName ? (
+        <Text fontSize="xs" color="fg.muted" mt={-3}>
+          Searches are linked to workspace{" "}
+          <Text as="span" fontWeight="semibold" color="info">
+            {selectedWorkspaceName}
+          </Text>{" "}
+          and protected from deletion in Search History. Switch back to{" "}
+          <Text as="span" fontWeight="medium" color="fg.default">
+            Personal search
+          </Text>{" "}
+          above to turn this off.
+        </Text>
+      ) : null}
 
       {/* Database Queries Used Panel */}
       {data && data.sources.length > 0 ? (

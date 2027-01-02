@@ -1,6 +1,9 @@
 "use client";
 import { fetchBookmarks } from "@/utils/bookmark.actions";
-import { usePaperSearch } from "@/utils/use-paper-search";
+import {
+  getActiveSearchWorkspaceId,
+  usePaperSearch,
+} from "@/utils/use-paper-search";
 import {
   Box,
   Breadcrumb,
@@ -15,7 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   LuCirclePlus,
   LuCornerDownLeft,
@@ -81,16 +84,59 @@ export const SearchPapers = () => {
   const { activeParams, submitSearch, isFetching } = usePaperSearch();
   const [queryText, setQueryText] = useState(activeParams?.query ?? "");
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    const handleEditQuery = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      const nextQuery = detail?.query ?? activeParams?.query ?? "";
+      setQueryText(nextQuery);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(
+          "global-paper-search"
+        ) as HTMLInputElement | null;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextQuery.length, nextQuery.length);
+        }
+      });
+    };
+
+    window.addEventListener("scholarstream:edit-search-query", handleEditQuery);
+    return () => {
+      window.removeEventListener(
+        "scholarstream:edit-search-query",
+        handleEditQuery
+      );
+    };
+  }, [activeParams?.query]);
+
+  const runSearch = () => {
     const trimmed = queryText.trim();
     if (!trimmed) return;
-    submitSearch({
-      ...(activeParams ?? {}),
+    const scopedWorkspaceId = getActiveSearchWorkspaceId();
+    const { workspaceId: _ignored, ...restActive } = activeParams ?? {
       query: trimmed,
+    };
+    submitSearch({
+      ...restActive,
+      query: trimmed,
+      ...(scopedWorkspaceId ? { workspaceId: scopedWorkspaceId } : {}),
     });
-    if (pathname !== "/search") {
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : pathname;
+    if (currentPath !== "/search") {
       router.push("/search");
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runSearch();
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runSearch();
     }
   };
 
@@ -101,18 +147,18 @@ export const SearchPapers = () => {
           w={"full"}
           startElement={<LuSearch />}
           endElement={
-            isFetching ? (
-              <Spinner size="xs" color="accent" />
-            ) : (
-              <IconButton
-                type="submit"
-                aria-label="Search papers"
-                size="2xs"
-                variant="ghost"
-              >
+            <IconButton
+              type="submit"
+              aria-label="Search papers"
+              size="2xs"
+              variant="ghost"
+            >
+              {isFetching ? (
+                <Spinner size="xs" color="accent" />
+              ) : (
                 <LuCornerDownLeft size={14} />
-              </IconButton>
-            )
+              )}
+            </IconButton>
           }
         >
           <Input
@@ -122,6 +168,7 @@ export const SearchPapers = () => {
             placeholder="Ask a research question in plain language..."
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
+            onKeyDown={handleSearchKeyDown}
             aria-label="Search papers"
           />
         </InputGroup>
