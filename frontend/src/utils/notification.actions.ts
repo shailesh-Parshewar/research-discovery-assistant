@@ -37,8 +37,12 @@ export async function fetchNotifications(
 
     if (!res.ok) return [];
 
-    const payload = (await res.json()) as ApiResponse<NotificationItem[]>;
-    if (!payload.ok || !payload.data) return [];
+    const payload = (await res.json()) as {
+      ok?: boolean;
+      message?: string;
+      data?: NotificationItem[] | null;
+    };
+    if (payload.ok === false || !Array.isArray(payload.data)) return [];
     return payload.data;
   } catch {
     return [];
